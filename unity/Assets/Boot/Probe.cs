@@ -28,6 +28,22 @@ namespace EnaPort
             var p = System.Diagnostics.Process.GetCurrentProcess(); double a = p.TotalProcessorTime.TotalMilliseconds; int f = Time.frameCount; yield return new WaitForSecondsRealtime(sec); p.Refresh(); f = Time.frameCount - f;
             log($"cpu: {(p.TotalProcessorTime.TotalMilliseconds - a) / f:0.00} ms a frame over {f} frames; {UnityEngine.Object.FindObjectsOfType<ParticleSystem>().Sum(x => x.particleCount)} grains; {Sparks.Report()}; {Rest.Report().Split(',')[0]}");
         }
+        // "heavy <s>": what is drawn now with the most points; a joined or shared mesh counts with the part this thing draws
+        public static void Heavy(Action<string> log)
+        {
+            var hid = new System.Collections.Generic.HashSet<Renderer>(Hide.Now()); var all = new System.Collections.Generic.List<(long p, long t, Renderer r, Mesh m)>();
+            foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>())
+            {
+                if (!r.isVisible || !r.enabled || hid.Contains(r)) continue; Mesh m = r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null; if (m == null) continue; long p = 0, tr = 0; int at = r is MeshRenderer q && r.isPartOfStaticBatch ? q.subMeshStartIndex : 0;
+                int parts = r.isPartOfStaticBatch ? r.sharedMaterials.Length : m.subMeshCount; for (int i = at; i < Math.Min(m.subMeshCount, at + parts); i++) { var d = m.GetSubMesh(i); p += d.vertexCount; tr += d.indexCount / 3; } all.Add((p, tr, r, m));
+            }
+            log($"heavy: {all.Count} things drawn, {all.Sum(x => x.p) / 1000}k points, {all.Sum(x => x.t) / 1000}k triangles");
+            foreach (var g in all.GroupBy(x => (x.m, x.r.sharedMaterial)).OrderByDescending(g => g.Sum(x => x.t)).Take(14))
+            {
+                var x = g.OrderByDescending(y => y.t).First(); string path = x.r.name; for (var u = x.r.transform.parent; u != null; u = u.parent) path = u.name + "/" + path; var c = Camera.main; float far = c == null ? 0 : Mathf.Sqrt(x.r.bounds.SqrDistance(c.transform.position));
+                log($"heavy: {g.Count()}x {x.t / 1000.0:0.0}k triangles, {x.p / 1000.0:0.0}k points, {path}, mesh {x.m.name} ({x.m.vertexCount} points, {x.m.subMeshCount} parts){(x.r.isPartOfStaticBatch ? ", joined" : "")}, {far:0} m away, size {x.r.bounds.size}, layer {x.r.gameObject.layer}, {x.r.GetType().Name}, {(x.r.sharedMaterial == null ? "-" : x.r.sharedMaterial.shader.name)}, group {(x.r.GetComponentInParent<LODGroup>() != null ? "LOD" : "-")}");
+            }
+        }
         // "grains <s>": the particle clouds with the most grains
         public static void Grains(Action<string> log)
         {
