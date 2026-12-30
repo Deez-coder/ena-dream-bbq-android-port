@@ -46,3 +46,6 @@ the first section edits the game's file, the second holds only what the game doe
 
 ## Hiding what stands behind walls: worked out while playing (2026-12-29)
 Unity's own occlusion data can't be made without the editor's scene, so it is worked out for each picture, as in an earlier port of the owner. The walls' shapes come from a file the converter makes, because most of the game's models can't be read while it runs. It never decides what a player sees: if in doubt a thing is drawn, and without the file everything is. Rejected: leaving out by distance or size (the picture would change).
+
+## Joined streets in squares of 48 m (2026-12-30)
+Outworld's market is joined into tiles that are always drawn whole. The converter cuts them into squares, simplifies each, and the app makes one object of what is alike in a square: 26 to 32 % fewer points and no more draws than with whole simpler tiles (PC). Rejected: 32 m (fewer triangles, up to 57 % more draws), 64 m (more triangles than before in one place), squares per tile without joining (three times the draws), only the near tiles (little gained). Costs 38 MB more on the phone.

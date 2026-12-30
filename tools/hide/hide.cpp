@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <map>
 #include <unordered_map>
 #include <vector>
 #ifdef __ANDROID__
@@ -27,7 +28,7 @@ namespace {
 constexpr int W = 512, H = 256, T = 8;                       // depth holds 1/distance: 0 = nothing there, larger = nearer
 struct Part { uint32_t corners, indices; uint64_t at; };
 struct Kind { float half[3]; uint32_t indices; std::vector<Part> parts; };
-struct Solid { std::vector<float> v; std::vector<uint16_t> i; float mid[3], half[3], radius; bool on; int flat = -1; float rough = 0; };      // flat: the same piece of ground as two triangles, "rough" metres lower at most
+struct Solid { std::vector<float> v; std::vector<uint16_t> i; float mid[3], half[3], radius; bool on; int flat = -1; float rough = 0; int owner = -1; };      // flat: the same piece of ground as two triangles, "rough" metres lower at most. owner: the number it was given out as; a wall cut into squares is several of these in a row
 struct Box { float mid[3], half[3], from; bool on, hidden; float small = -1; }; float tiny;      // small: left out as well when its size by its distance is under "tiny"; -1 never, 0 the box itself is the size
 std::unordered_map<uint64_t, std::vector<Kind>> kinds; FILE* file; long pointsAt, cornersAt; std::vector<Solid> solids; std::vector<Box> boxes;
 alignas(64) float depth[W * H]; alignas(64) float tile[(W / T) * (H / T)]; int stats[8];
@@ -100,6 +101,20 @@ API int hide_open(const char* path)
     if (!ok) { fclose(f); kinds.clear(); return -3; } file = f; pointsAt = ftell(f); cornersAt = pointsAt + (long)h[2] * 12; return (int)h[1];
 }
 API void hide_clear() { Changing(); solids.clear(); boxes.clear(); }
+namespace {
+void Measure(Solid& s)
+{
+    float lo[3] = { 1e30f, 1e30f, 1e30f }, hi[3] = { -1e30f, -1e30f, -1e30f }; for (size_t i = 0; i < s.v.size(); i++) { lo[i % 3] = std::min(lo[i % 3], s.v[i]); hi[i % 3] = std::max(hi[i % 3], s.v[i]); }
+    s.radius = 0; for (int c = 0; c < 3; c++) { s.mid[c] = (lo[c] + hi[c]) / 2; s.half[c] = (hi[c] - lo[c]) / 2; s.radius += s.half[c] * s.half[c]; } s.radius = std::sqrt(s.radius);
+}
+// Whole streets of houses can be one wall. Only so many triangles count in a picture, and a few of those would use them up, mostly for what is behind the player: so they are cut into squares of 16 m
+void Cut(Solid&& s, int id)
+{
+    constexpr float square = 16; s.owner = id; if (s.i.size() < 900 || std::max(s.half[0], s.half[2]) < square * .75f) { solids.push_back(std::move(s)); return; }
+    std::map<std::pair<int, int>, std::vector<uint16_t>> to; for (size_t i = 0; i + 2 < s.i.size(); i += 3) { float x = 0, z = 0; for (int k = 0; k < 3; k++) { x += s.v[s.i[i + k] * 3] / 3; z += s.v[s.i[i + k] * 3 + 2] / 3; } auto& l = to[{ (int)std::floor(x / square), (int)std::floor(z / square) }]; l.insert(l.end(), { s.i[i], s.i[i + 1], s.i[i + 2] }); }
+    std::vector<int> at(s.v.size() / 3, -1); for (auto& q : to) { Solid o; o.on = s.on; o.owner = id; for (uint16_t i : q.second) { if (at[i] < 0) { at[i] = (int)o.v.size() / 3; o.v.insert(o.v.end(), &s.v[i * 3], &s.v[i * 3] + 3); } o.i.push_back((uint16_t)at[i]); } for (uint16_t i : q.second) at[i] = -1; Measure(o); solids.push_back(std::move(o)); }
+}
+}
 // One drawn part of a model as something that hides others. to: its place (Unity's matrix, column by column). -1: that model isn't in the file or has nothing big enough
 API int hide_solid(uint32_t name, int vertices, int indices, float hx, float hy, float hz, int part, const float* m)
 {
@@ -110,11 +125,11 @@ API int hide_solid(uint32_t name, int vertices, int indices, float hx, float hy,
         Solid s; s.on = true; uint32_t v0 = (uint32_t)(p.at >> 32), i0 = (uint32_t)p.at; float lo[3] = { 1e30f, 1e30f, 1e30f }, hi[3] = { -1e30f, -1e30f, -1e30f }; s.v.resize(p.corners * 3); s.i.resize(p.indices); static std::vector<float> raw; raw.resize(p.corners * 3); if (fseek(file, pointsAt + (long)v0 * 12, SEEK_SET) || fread(raw.data(), 12, p.corners, file) != p.corners || fseek(file, cornersAt + (long)i0 * 2, SEEK_SET) || fread(s.i.data(), 2, p.indices, file) != p.indices) return -1;
         for (uint32_t i = 0; i < p.corners; i++) { const float* a = &raw[i * 3]; for (int c = 0; c < 3; c++) { float x = m[c] * a[0] + m[4 + c] * a[1] + m[8 + c] * a[2] + m[12 + c]; s.v[i * 3 + c] = x; lo[c] = std::min(lo[c], x); hi[c] = std::max(hi[c], x); } }
         float det = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]); if (det < 0) for (size_t i = 0; i + 2 < s.i.size(); i += 3) std::swap(s.i[i + 1], s.i[i + 2]);      // mirrored things turn their faces
-        s.radius = 0; for (int c = 0; c < 3; c++) { s.mid[c] = (lo[c] + hi[c]) / 2; s.half[c] = (hi[c] - lo[c]) / 2; s.radius += (hi[c] - lo[c]) * (hi[c] - lo[c]) / 4; } s.radius = std::sqrt(s.radius); solids.push_back(std::move(s)); return (int)solids.size() - 1;
+        s.radius = 0; for (int c = 0; c < 3; c++) { s.mid[c] = (lo[c] + hi[c]) / 2; s.half[c] = (hi[c] - lo[c]) / 2; s.radius += (hi[c] - lo[c]) * (hi[c] - lo[c]) / 4; } s.radius = std::sqrt(s.radius); int id = (int)solids.size(); Cut(std::move(s), id); return id;
     }
     return -1;
 }
-API void hide_solid_on(int id, int on) { Changing(); if (id >= 0 && id < (int)solids.size()) solids[id].on = on != 0; }
+API void hide_solid_on(int id, int on) { Changing(); for (int i = id; i >= 0 && i < (int)solids.size() && solids[i].owner == id; i++) solids[i].on = on != 0; }
 // A thing that may be hidden, by its box; only when all of it is farther than "from"
 API int hide_box(float x, float y, float z, float hx, float hy, float hz, float from) { Changing(); boxes.push_back({ { x, y, z }, { hx, hy, hz }, from, true, false }); return (int)boxes.size() - 1; }
 // This one may be left out for its size alone; and how small that is: its box from corner to corner, divided by the distance (0: never). A fifth more brings it back, so that nothing comes and goes at the border
@@ -139,7 +154,7 @@ void Look(const Ask& ask)
     static std::vector<Face> faces[16]; static std::vector<int> pick; int round = 0;
     while (at < order.size() && triangles < most)
     {
-        pick.clear(); int count = 0, goal = round < 3 ? 1500 : 3000; while (at < order.size() && count < goal) { const Solid& s = solids[order[at].second]; int id = order[at++].second; if (round > 0 && Behind(v, s.mid, s.half)) continue; pick.push_back(id); used.push_back(id); count += (int)s.i.size() / 3; } triangles += count; stats[0] += (int)pick.size(); round++; if (pick.empty()) break;
+        pick.clear(); int count = 0, goal = round < 3 ? 1500 : 3000; while (at < order.size() && count < goal) { const Solid& s = solids[order[at].second]; int id = order[at++].second; if (round > 0 && Behind(v, s.mid, s.half)) continue; pick.push_back(id); if (std::find(used.begin(), used.end(), s.owner) == used.end()) used.push_back(s.owner); count += (int)s.i.size() / 3; } triangles += count; stats[0] += (int)pick.size(); round++; if (pick.empty()) break;
         int parts = std::min(16, (int)pick.size()); team().Do(parts, [&](int p) { faces[p].clear(); for (size_t i = p; i < pick.size(); i += parts) Setup(v, solids[pick[i]], faces[p]); }); for (int p = 0; p < parts; p++) stats[1] += (int)faces[p].size();
         constexpr int bands = 16, high = H / bands; team().Do(bands, [&](int b) { int from = b * high, to = from + high - 1; for (int p = 0; p < parts; p++) for (const Face& f : faces[p]) if (f.top <= to && f.bottom >= from) Fill(f, from, to);
             for (int ty = from / T; ty <= to / T; ty++) for (int tx = 0; tx < W / T; tx++) { float m = 1e30f; for (int y = 0; y < T; y++) { const float* d = depth + (ty * T + y) * W + tx * T; for (int x = 0; x < T; x++) m = m < d[x] ? m : d[x]; } tile[ty * (W / T) + tx] = m; } });

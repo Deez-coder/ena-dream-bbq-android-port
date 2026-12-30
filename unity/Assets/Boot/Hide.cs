@@ -32,10 +32,10 @@ namespace EnaPort
         [DllImport("hide")] static extern int hide_used(int[] to, int room);
         [DllImport("hide")] static extern void hide_stats(int[] to);
 
-        sealed class Thing { public Renderer R; public Transform T; public int Box, Still, Seen, Queue; public float More; public List<int> Solids; public Material M; public ShadowCastingMode Mode; public bool Fixed, Skin, Alive, Hidden; public Matrix4x4 Stood; public ParticleSystem Part; public float Reach; public bool Goes; public ParticleSystemCullingMode Was; public Animator Mover; }
+        sealed class Thing { public Renderer R; public Transform T; public int Box, Still, Seen, Queue; public float More; public List<int> Solids; public Material M; public int Of; public ShadowCastingMode Mode; public bool Fixed, Skin, Alive, Hidden; public Matrix4x4 Stood; public ParticleSystem Part; public float Reach; public bool Goes; public ParticleSystemCullingMode Was; public Animator Mover; }
         static readonly List<Thing> s_Owners = new List<Thing>(), s_Things = new List<Thing>(), s_Moving = new List<Thing>(), s_Walls = new List<Thing>(); static readonly int[] s_Changed = new int[8192], s_Used = new int[1024], s_Stats = new int[8], s_Ahead = new int[7]; static readonly float[] s_M = new float[16], s_E = new float[3];
         static readonly Queue<float> s_Look = new Queue<float>(); static bool s_Open, s_On; static Camera s_Eye; static int s_Next, s_Layers, s_Frames, s_Others; static float s_Wait; static int s_Fell; static long s_Watched, s_Collected; static readonly long[] s_Part = new long[3]; static int s_Moved, s_UsedCount; static Action<string> s_Log; static string s_Other = "";
-        const int Most = 8000; static bool Off => !Screens.On || Screens.Back == "all"; public static int Count => s_On ? s_Stats[3] : 0;
+        public static int Most = 8000; static bool Off => !Screens.On || Screens.Back == "all"; public static int Count => s_On ? s_Stats[3] : 0;
 
         public static void Start(string file, Action<string> log)
         {
@@ -105,6 +105,11 @@ namespace EnaPort
             long t0 = Stopwatch.GetTimestamp(); s_Until = t0 + (long)((s_Rounds == 1 ? First : Later) * Stopwatch.Frequency / 1000); if (!s_Gather.MoveNext()) s_Gather = null; long d = Stopwatch.GetTimestamp() - t0; s_Longest = Math.Max(s_Longest, d); s_Worked += d; s_Slices++;
             if (s_Gather == null && s_Found != null) { double ms = 1000.0 / Stopwatch.Frequency; s_Log?.Invoke($"{s_Found}; {s_Worked * ms:0} ms in {s_Slices} frames, longest {s_Longest * ms:0.0}"); s_Found = null; }
         }
+        // One that Thin.cs made: a square of a street, drawn in place of a part of it. Casts no shadow, never moves
+        public static void Add(Renderer r)
+        {
+            if (!s_Open) return; var b = r.bounds; var c = b.center; var h = b.extents; var t = new Thing { R = r, T = r.transform, Mode = ShadowCastingMode.Off, Fixed = true, M = r.sharedMaterial, Alive = r.enabled && r.gameObject.activeInHierarchy }; t.Box = hide_box(c.x, c.y, c.z, h.x + .01f, h.y + .01f, h.z + .01f, .5f); if (!t.Alive) hide_box_on(t.Box, 0); while (s_Things.Count <= t.Box) s_Things.Add(null); s_Things[t.Box] = t;
+        }
         static string s_Found;
         static IEnumerator<bool> Gather()
         {
@@ -119,7 +124,7 @@ namespace EnaPort
                 if (hides) { var b = r.bounds; if (part != null) { t.Part = part; if (!Keeps(part)) { t.Goes = true; t.Reach = Far(part); } b = Cloud(t); } var c = b.center; var h = b.extents; float more = t.More = (t.Skin ? .1f : .01f) + Sways(r, m, mats); t.Box = hide_box(c.x, c.y, c.z, h.x + more, h.y + more, h.z + more, .5f); if (!t.Skin && !flat) { float grain = part == null ? 0 : Grain(part, (ParticleSystemRenderer)r); if (grain >= 0) hide_box_small(t.Box, grain * Specks / 1.5f); } if (!t.Alive) hide_box_on(t.Box, 0); while (s_Things.Count <= t.Box) s_Things.Add(null); s_Things[t.Box] = t; s_Layers |= bit; if (!fix) { t.T.hasChanged = false; s_Moving.Add(t); } }
                 if (t.Skin || flat || part != null || body || r.bounds.extents.sqrMagnitude < 1 || r.GetComponentInParent<LODGroup>() != null) continue;
                 int first = fix ? ((MeshRenderer)r).subMeshStartIndex : 0, ix = 0; for (int i = 0; i < m.subMeshCount; i++) ix += (int)m.GetIndexCount(i); var half = m.bounds.extents; M(fix ? Matrix4x4.identity : r.localToWorldMatrix); if (fix && r.transform.root != null && r.staticBatchRoot() is Transform root) M(root.localToWorldMatrix);
-                for (int i = 0; i < mats.Count && first + i < m.subMeshCount; i++) { if (!Solid(mats[i])) continue; int id = hide_solid(Name(m.name), m.vertexCount, ix, half.x, half.y, half.z, first + i, s_M); if (id < 0) continue; (t.Solids ??= new List<int>()).Add(id); while (s_Owners.Count <= id) s_Owners.Add(null); s_Owners[id] = t; if (!t.Alive) hide_solid_on(id, 0); surfaces++; }
+                for (int i = 0; i < mats.Count && first + i < m.subMeshCount; i++) { if (!Solid(mats[i])) continue; int id = hide_solid(Name(m.name), m.vertexCount, ix, half.x, half.y, half.z, first + i, s_M); if (id < 0) continue; if (t.Solids == null) { t.Of = i; t.M = mats[i]; t.Queue = t.M.renderQueue; } (t.Solids ??= new List<int>()).Add(id); while (s_Owners.Count <= id) s_Owners.Add(null); s_Owners[id] = t; if (!t.Alive) hide_solid_on(id, 0); surfaces++; }
                 if (t.Solids != null) { t.Stood = t.T.localToWorldMatrix; if (t.Box < 0 && !fix) t.T.hasChanged = false; s_Walls.Add(t); }
             }
             if (all > 0) s_Found = $"hiding: {s_Things.Count} things can be hidden, {s_Walls.Count} can stand in front ({surfaces} new surfaces); new {all}, of them {still} would stand still, {other} of other kinds";
@@ -132,9 +137,11 @@ namespace EnaPort
         static void Fall(Thing t) { foreach (int s in t.Solids) hide_solid_on(s, 0); t.Solids = null; }      // it moves or is no longer solid: from now on it hides nothing
 
         static bool Went(Thing t) => !t.Fixed && t.T.localToWorldMatrix != t.Stood;      // an animation that holds a hut in its place writes it anew in every frame, so "changed" alone says nothing
+        // a house's first material can be its see-through trim: what counts is the first solid one
+        static Material Of(Thing t) { if (t.Of == 0) return t.R.sharedMaterial; t.R.GetSharedMaterials(s_Mats); return t.Of < s_Mats.Count ? s_Mats[t.Of] : null; }
         static void Wall(Thing t, bool material)
         {
-            if (t.Solids == null) return; bool on = On(t); if (on != t.Alive) Alive(t, on); if (on && (Went(t) || material && (t.R.sharedMaterial != t.M || t.M == null || t.M.renderQueue != t.Queue || (t.Seen++ & 7) == 0 && !Solid(t.M)))) Fall(t);
+            if (t.Solids == null) return; bool on = On(t); if (on != t.Alive) Alive(t, on); if (on && (Went(t) || material && (Of(t) != t.M || t.M == null || t.M.renderQueue != t.Queue || (t.Seen++ & 7) == 0 && !Solid(t.M)))) Fall(t);
         }
         // Right after all scripts have had their LateUpdate: what changed, then start on the answer
         static void Late()
