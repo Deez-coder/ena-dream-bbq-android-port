@@ -28,6 +28,31 @@ namespace EnaPort
             var p = System.Diagnostics.Process.GetCurrentProcess(); double a = p.TotalProcessorTime.TotalMilliseconds; int f = Time.frameCount; yield return new WaitForSecondsRealtime(sec); p.Refresh(); f = Time.frameCount - f;
             log($"cpu: {(p.TotalProcessorTime.TotalMilliseconds - a) / f:0.00} ms a frame over {f} frames; {UnityEngine.Object.FindObjectsOfType<ParticleSystem>().Sum(x => x.particleCount)} grains; {Sparks.Report()}; {Rest.Report().Split(',')[0]}");
         }
+        // "sounds <s>": every channel FMOD has open, by group, with how it is stored and how loud it is; then what the mixer spends where
+        static object Out(object on, string what, int nth, params object[] more) { var m = on.GetType().GetMethods().Where(x => x.Name == what && x.GetParameters().Count(q => !q.IsOut) == more.Length).OrderBy(x => -x.GetParameters().Length).First(); int k = 0; var a = m.GetParameters().Select(q => q.IsOut ? null : more[k++]).ToArray(); m.Invoke(on, a); return a[nth]; }
+        public static void Sounds(Action<string> log, bool all = false, float quiet = -1)
+        {
+            if (quiet >= 0) { var c0 = Type.GetType("FMODUnity.RuntimeManager, FMODUnity", true).GetProperty("CoreSystem").GetValue(null); var a = new[] { Activator.CreateInstance(c0.GetType().Assembly.GetType("FMOD.ADVANCEDSETTINGS")) }; var r1 = c0.GetType().GetMethod("getAdvancedSettings").Invoke(c0, a); var v = a[0].GetType().GetField("vol0virtualvol"); log($"sounds: asleep below {v.GetValue(a[0])} ({r1})"); v.SetValue(a[0], quiet); log($"sounds: now below {quiet}: {c0.GetType().GetMethod("setAdvancedSettings").Invoke(c0, a)}"); return; }
+            try
+            {
+                var run = Type.GetType("FMODUnity.RuntimeManager, FMODUnity", true); object core = run.GetProperty("CoreSystem").GetValue(null), use = Out(core, "getCPUUsage", 0); float F(string f) => (float)use.GetType().GetField(f).GetValue(use);
+                log($"sounds: of one core: mixer {F("dsp"):0.0} %, stream {F("stream"):0.0} %, update {F("update"):0.0} %; {Out(core, "getSoftwareFormat", 0)} Hz {Out(core, "getSoftwareFormat", 1)}, buffer {Out(core, "getDSPBufferSize", 0)} x {Out(core, "getDSPBufferSize", 1)}, at most {Out(core, "getSoftwareChannels", 0)} real");
+                int seen = 0, ghosts = 0; var dsps = new System.Collections.Generic.Dictionary<string, (int n, int off)>();
+                void Units(object x) { int n = (int)Out(x, "getNumDSPs", 0); for (int i = 0; i < n; i++) { var d = Out(x, "getDSP", 1, i); string s = (string)Out(d, "getInfo", 0) ?? "?"; bool off = (bool)Out(d, "getBypass", 0); dsps.TryGetValue(s, out var o); dsps[s] = (o.n + 1, o.off + (off ? 1 : 0)); } }
+                void Group(object g, string path)
+                {
+                    Units(g); int n = (int)Out(g, "getNumChannels", 0); for (int i = 0; i < n; i++)
+                    {
+                        var c = Out(g, "getChannel", 1, i); seen++; Units(c); bool ghost = (bool)Out(c, "isVirtual", 0); if (ghost) ghosts++; var s = Out(c, "getCurrentSound", 0); if ((bool)s.GetType().GetMethod("hasHandle").Invoke(s, null) == false) { if (!ghost) log($"sounds:   {path}: made on the spot"); continue; }
+                        if (ghost && !all) continue; var pcm = Enum.Parse(core.GetType().Assembly.GetType("FMOD.TIMEUNIT"), "PCM");
+                        log($"sounds:   {Out(s, "getName", 0, 200)} in {path}: {Out(s, "getFormat", 0)} {Out(s, "getFormat", 1)} x{Out(s, "getFormat", 2)}, {Convert.ToSingle(Out(c, "getFrequency", 0)):0} Hz, {(ghost ? "ASLEEP" : "worked out")}, heard {Out(c, "getAudibility", 0):0.000000}, at {Out(c, "getPosition", 0, pcm)} of {Out(s, "getLength", 0, pcm)}, {(Out(s, "getMode", 0).ToString().Contains("STREAM") ? "stream" : "memory")}, clock {Out(c, "getDSPClock", 1)}");
+                    }
+                    n = (int)Out(g, "getNumGroups", 0); for (int i = 0; i < n; i++) { var k = Out(g, "getGroup", 1, i); Group(k, path + "/" + Out(k, "getName", 0, 60)); }
+                }
+                Group(Out(core, "getMasterChannelGroup", 0), ""); log($"sounds: {seen} channels, {ghosts} of them silent and not worked out; units: " + string.Join(", ", dsps.OrderByDescending(x => x.Value.n).Select(x => $"{x.Value.n} {x.Key}{(x.Value.off > 0 ? $" ({x.Value.off} off)" : "")}")));
+            }
+            catch (Exception e) { log("sounds: FAIL " + (e.InnerException ?? e)); }
+        }
         // "heavy <s>": what is drawn now with the most points; a joined or shared mesh counts with the part this thing draws
         public static void Heavy(Action<string> log)
         {

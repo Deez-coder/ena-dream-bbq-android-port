@@ -155,10 +155,10 @@ namespace EnaPort
         static readonly Regex s_Account = new Regex(@"7656119\d{10}");      // a Steam account's number, should the game ever print one
         static void Work()
         {
-            long size = 0; bool frozen = false; long told = 0;
+            long size = 0; bool frozen = false; long told = 0, looked = -9999;
             while (true)
             {
-                s_New.WaitOne(s_Away ? 60000 : 2500); if (!s_Away) Clocks(); var cost = s_Cost; if (cost != null) { s_Cost = null; var l = Costs(cost.Value.frames); if (l != "") s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {cost.Value.scene}, threads, ms a frame worked + waited for a free core: {l}"); string g = ClockReport(); if (g != "") s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {cost.Value.scene}, clocks in GHz: {g}"); }
+                s_New.WaitOne(s_Away ? 60000 : 2500); if (!s_Away) Clocks(); if (!s_Away && s_Clock.ElapsedMilliseconds - looked > 2400) { looked = s_Clock.ElapsedMilliseconds; Cores.Look(); } var cost = s_Cost; if (cost != null) { s_Cost = null; var l = Costs(cost.Value.frames); if (l != "") s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {cost.Value.scene}, threads, ms a frame worked + waited for a free core: {l}"); string g = ClockReport(); if (g != "") s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {cost.Value.scene}, clocks in GHz: {g}"); string c = Cores.Report(); if (c != "") s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} cores: {c}"); }
                 long still = s_Clock.ElapsedMilliseconds - Volatile.Read(ref s_Frame);
                 if (!s_Away && !s_Closed && still > 5000 && (!frozen || still - told > 30000)) { var last = s_Last; frozen = true; told = still; s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} FROZEN: no new frame for {still / 1000} s in {s_Scene}, {s_Mode}. Last line: {Short(last, 200)}. Threads: {Threads()}"); }
                 else if (frozen && still < 1000) { frozen = false; told = 0; s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} goes on"); }

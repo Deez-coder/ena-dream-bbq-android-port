@@ -30,9 +30,9 @@ namespace EnaPort
             try { if (File.Exists(Settings)) foreach (var l in File.ReadAllLines(Settings)) { int i = l.IndexOf('='); if (i > 0 && l[0] != ';' && l[0] != '#') ini[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim(); } } catch (IOException) { }
             float N(string key, float usual, float min, float max) => ini.TryGetValue(key, out var v) && float.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out float n) ? Mathf.Clamp(n, min, max) : usual;
             bool On(string key, bool usual) => ini.TryGetValue(key, out var t) ? t.Equals("on", StringComparison.OrdinalIgnoreCase) : usual;
-            s_Scale = N("scale", 1, .4f, 1); s_Far = N("shadows", 1, 0, 1); s_Smooth = Mathf.RoundToInt(N("smooth", 1, 1, 4)); s_Glow = On("glow", true); s_Sixty = On("fps_60", false);
+            s_Scale = N("scale", 1, .4f, 1); s_Far = N("shadows", 1, 0, 1); s_Smooth = Mathf.RoundToInt(N("smooth", 1, 1, 4)); s_Glow = On("glow", true); s_Sixty = On("fps_60", false); bool spread = On("cores", true); Cores.Set(spread);
             s_On = On("overlay", false); s_Show.Clear(); foreach (var s in s_Stats) if (On("show_" + s, s_Usual.Contains(s))) s_Show.Add(s);
-            Diary.Stretch(", then other settings"); Picture(); Diary.Write($"graphics: 3D at {s_Scale * 100:0} %, shadows {s_Far * 100:0} %, edge smoothing {s_Smooth}, glow {(s_Glow ? "on" : "off")}, overlay {(s_On ? string.Join(" ", s_Show) : "off")}"); Drop();
+            Diary.Stretch(", then other settings"); Picture(); Diary.Write($"graphics: 3D at {s_Scale * 100:0} %, shadows {s_Far * 100:0} %, edge smoothing {s_Smooth}, glow {(s_Glow ? "on" : "off")}, small cores {(spread ? "used" : "left alone")}, overlay {(s_On ? string.Join(" ", s_Show) : "off")}"); Drop();
         }
         static DateTime s_Prefs; static string Prefs => Path.Combine(Application.persistentDataPath, "preferences.json"); static DateTime PrefsStamp() => File.Exists(Prefs) ? File.GetLastWriteTimeUtc(Prefs) : default;
         public static void Left() => s_Prefs = PrefsStamp();

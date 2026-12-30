@@ -62,6 +62,7 @@ namespace EnaPort
             var rp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
             if (p[0] == "cam") { if (off) { var l = Camera.allCameras.Where(x => x.name.Replace(" ", "_").Contains(p[1])).ToList(); s_Offed[what] = l.Cast<UnityEngine.Object>().ToList(); foreach (var x in l) x.enabled = false; return l.Count + " of them"; } foreach (Camera x in s_Offed[what]) if (x != null) x.enabled = true; return ""; }
             if (p[0] == "scale") { rp.renderScale = off ? float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture) : 1; return ""; }
+            if (p[0] == "cores") { Cores.Set(!off); return Cores.Able ? "" : "nothing to do on this phone"; }      // "without it": as Unity has them
             if (p[0] == "screens") { Screens.On = !off; return ""; }
             if (p[0] == "videos") { Videos.Off = off; return ""; }      // "without it": unseen videos play on
             if (p[0] == "buttons") { Touch.Hidden = off; return ""; }
