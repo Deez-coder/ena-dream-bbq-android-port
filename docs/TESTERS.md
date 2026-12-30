@@ -9,7 +9,7 @@ For the closed test of version 1.0.0 beta 1 (build 11; the launcher shows both u
 
 ## New in build 11
 - **The Hub should stutter less after its opening scene.** The dancing legs in the sea and the fireworks on the other floor kept the processor busy even when nobody could see them; now they rest until you can. Please tell us if legs stand frozen while you look at them, or if fireworks are missing or start late after you change floors.
-- **Supporter Edition**, for owners: the app can now add its extras, also to a game that is set up already, without setting everything up again. It needs two things from your PC copy, easiest by copying the whole game folder again and choosing it: the folder `SupporterEdition`, and the file `supportercontent….bundle` from the game's data folder. If you don't own it, nothing changes: the base game is complete without it. Not tried on a phone yet, so please tell us how it goes.
+- **Supporter Edition**, for owners: the app can now add its extras, also to a game that is set up already, without setting everything up again. It needs two things from your PC copy, easiest by copying the whole game folder again and choosing it: the folder `SupporterEdition`, and the file `supportercontent….bundle` from the game's data folder. If you don't own it, nothing changes: the base game is complete without it. It took six and a half minutes on a Galaxy S24 Ultra, longer on slower phones; the percentage is a rough guess and can jump at the end. Only tried on that one phone, so please tell us how it goes.
 - Has everything from the older builds: you can go straight from any of them to this one. There was no build 10 for testers. Install it over the old one, don't uninstall. The launcher then asks for one short step.
 - Most useful for us: play the Hub's opening scene, then walk around for a few minutes with the same settings as last time, phone cool and charged, then a report.
 
@@ -73,7 +73,7 @@ In it: your words, the logs, phone model, settings, names and sizes of the app's
 - Not played through from start to end yet: later levels were only visited, so expect bugs there.
 - Hardly tested on other phones. Android 8 or newer is needed.
 - Coloured outlines and some reflections are missing.
-- The Supporter Edition is new and hardly tested on phones. It needs the folder `SupporterEdition` from your PC copy (only owners have it), about 1.6 GB free while it is added, and keeps about 0.7 GB.
+- The Supporter Edition is new and only tested on one phone. It needs the folder `SupporterEdition` from your PC copy (only owners have it), about 1.6 GB free while it is added, and keeps about 0.7 GB.
 - Not tried on a phone yet: controllers, sharing or saving a report, and the message after a crash. Tell us how they go.
 
 ## If the phone gets hot
