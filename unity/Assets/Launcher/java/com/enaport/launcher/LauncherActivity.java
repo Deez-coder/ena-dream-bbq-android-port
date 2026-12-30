@@ -347,6 +347,8 @@ public class LauncherActivity extends KitActivity {
         c.addView(header("About"));
         c.addView(text("A fan-made port. It contains none of the game: you need your own copy of ENA: Dream BBQ for PC. Not made or supported by the game's developers or publisher.", 13, DIM, false));
         c.addView(space(8));
+        c.addView(text("By Deez-coder, with Claude by Anthropic. App icon by alpha (privatealpha on Discord).", 13, DIM, false));
+        c.addView(space(8));
         c.addView(text("This port is free software (GPL-3.0-or-later). It uses HybridCLR, AssetsTools.NET, Mono.Cecil and AssetRipper.TextureDecoder (MIT) and ARM's astcenc (Apache-2.0).", 13, DIM, false));
         c.addView(space(8));
         c.addView(text("Made with FMOD Studio by Firelight Technologies Pty Ltd.", 13, DIM, false));

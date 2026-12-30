@@ -1,4 +1,4 @@
-# The app icon from ENA_Icon.png (drawn by a friend of the owner): the layers of Android's adaptive icon in unity/Assets/Icon, and a picture of how phones cut it.
+# The app icon from ENA_Icon.png (drawn by alpha, privatealpha on Discord): the layers of Android's adaptive icon in unity/Assets/Icon, and a picture of how phones cut it.
 # Usage: python tools/icon.py [preview.png] [background colours to compare, e.g. 7d2e32]
 import sys, math, os
 from PIL import Image, ImageDraw, ImageFont
