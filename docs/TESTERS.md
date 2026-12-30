@@ -1,11 +1,17 @@
 # For testers
 
-For the closed test of version 1.0.0 beta 1 (build 9; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
+For the closed test of version 1.0.0 beta 1 (build 11; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
 
 ## What you need
 - Your own copy of ENA: Dream BBQ for Windows from Steam (about 3.6 GB to download, 4.3 GB on the disk).
 - An Android phone with a 64-bit processor. Tested on a Galaxy S24 Ultra, one Huawei with a Mali-G57 chip played the Hub and Uncanny Streets at about 60 fps and more (build 3, 3D at 50 %, no shadows); one Samsung A14 with 4 GB of memory took 36 minutes for the set-up and shows 30 fps or more in 8 of 11 levels, standing still (build 7, 3D at 50 %).
 - Room on the phone: the game's data folder (4 GB) plus 6 GB free, or 3 GB free with "Delete the game files as it goes".
+
+## New in build 11
+- **The Hub should stutter less after its opening scene.** The dancing legs in the sea and the fireworks on the other floor kept the processor busy even when nobody could see them; now they rest until you can. Please tell us if legs stand frozen while you look at them, or if fireworks are missing or start late after you change floors.
+- **Supporter Edition**, for owners: the app can now add its extras, also to a game that is set up already, without setting everything up again. It needs two things from your PC copy, easiest by copying the whole game folder again and choosing it: the folder `SupporterEdition`, and the file `supportercontent….bundle` from the game's data folder. If you don't own it, nothing changes: the base game is complete without it. Not tried on a phone yet, so please tell us how it goes.
+- Has everything from the older builds: you can go straight from any of them to this one. There was no build 10 for testers. Install it over the old one, don't uninstall. The launcher then asks for one short step.
+- Most useful for us: play the Hub's opening scene, then walk around for a few minutes with the same settings as last time, phone cool and charged, then a report.
 
 ## New in build 9
 - **Less work in the slowest levels** (the grey level, Lost Village, Uncanny Streets Bright): characters nobody sees stand still until you look at them, and specks too small to notice are no longer drawn. Please tell us if a character stands frozen, jumps when you turn to it, or if something small pops in and out, and where that was.
