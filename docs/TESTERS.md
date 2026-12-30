@@ -1,11 +1,20 @@
 # For testers
 
-For the closed test of version 1.0.0 beta 1 (build 11; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
+For the closed test of version 1.0.0 beta 1 (build 12; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
 
 ## What you need
 - Your own copy of ENA: Dream BBQ for Windows from Steam (about 3.6 GB to download, 4.3 GB on the disk).
 - An Android phone with a 64-bit processor. Tested on a Galaxy S24 Ultra, one Huawei with a Mali-G57 chip played the Hub and Uncanny Streets at about 60 fps and more (build 3, 3D at 50 %, no shadows); one Samsung A14 with 4 GB of memory took 36 minutes for the set-up and shows 30 fps or more in 8 of 11 levels, standing still (build 7, 3D at 50 %).
 - Room on the phone: the game's data folder (4 GB) plus 6 GB free, or 3 GB free with "Delete the game files as it goes".
+
+## New in build 12
+- **Uncanny Streets (Outworld) should stutter less**, above all around the market stalls: far away things are drawn with simpler shapes. Please tell us if something changes its shape in front of you, has holes or is missing, and where that was.
+- **The Hub should stutter less while walking around**: fireworks on the other floor rest, and those behind you are smaller until you look. Please tell us if fireworks are missing or the sky stays empty after you turn round, or if legs in the sea stand frozen while you look at them.
+- **The DLC has its own buttons now** (Supporter Edition, for owners only). While setting up: the switch "Convert the DLC too" and the button "I own the DLC: choose its folder…". Later: the card with "Choose the DLC folder…" and "Convert the DLC". The base game stays as it is.
+- The card for deleting the original files is gone. The switch "Delete the game files as it goes" is still there while setting up. After that you can delete your copied game folder yourself with any file app.
+- Reports now also show how fast the processor runs, if the phone lets us read it: warm phones slow down.
+- Has everything from the older builds: you can go straight from any of them to this one. Install it over the old one, don't uninstall. The launcher then asks for one short step.
+- Most useful for us: walk around Uncanny Streets and the Hub for a few minutes each with the same settings as last time, phone cool and charged, then a report. If the speed goes up and down a lot, try the 30 fps limit.
 
 ## New in build 11
 - **The Hub should stutter less after its opening scene.** The dancing legs in the sea and the fireworks on the other floor kept the processor busy even when nobody could see them; now they rest until you can. Please tell us if legs stand frozen while you look at them, or if fireworks are missing or start late after you change floors.
