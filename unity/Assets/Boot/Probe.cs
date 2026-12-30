@@ -13,6 +13,15 @@ namespace EnaPort
                 .GroupBy(x => $"{x.m.shader.name} {(x.k.depth ? "depth" : "")}{(x.k.picture ? "picture" : "")}, layer {x.r.gameObject.layer}, {(x.r.gameObject.scene.IsValid() ? "in the level" : "PREFAB")}, {(x.r.enabled && x.r.gameObject.activeInHierarchy ? x.r.isVisible ? "SEEN" : "on" : "off")}"))
                 log($"reader: {g.Count()}x {g.Key}: {string.Join(", ", g.Take(4).Select(x => $"{x.r.name} [{x.m.name}] {x.r.bounds.size}"))}");
         }
+        // "spikes <s> <seconds>": every frame's time and what was drawn, a line a second and the heaviest frames, to find work that comes and goes while nothing moves
+        public static System.Collections.IEnumerator Spikes(float sec, Action<string> log)
+        {
+            var names = new[] { "Draw Calls Count", "SetPass Calls Count", "Vertices Count", "Shadow Casters Count", "Render Textures Count", "Vertex Buffer Upload In Frame Bytes", "Index Buffer Upload In Frame Bytes" }; var r = names.Select(k => Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, k)).ToArray();
+            var all = new System.Collections.Generic.List<double[]>(); float t0 = Time.realtimeSinceStartup; while (Time.realtimeSinceStartup - t0 < sec) { yield return null; all.Add(new[] { Time.realtimeSinceStartup - t0, Time.unscaledDeltaTime * 1000.0, Diary.Gpu }.Concat(r.Select(x => x.Valid ? (double)x.LastValue : -1)).ToArray()); }
+            string Row(double[] v) => $"{v[0]:0.00} s: frame {v[1]:0.0}, chip {v[2]:0.00} ms; draws {v[3]}, passes {v[4]}, points {v[5] / 1000:0}k, casters {v[6]}, pictures {v[7]}, sent {v[8] / 1024:0}+{v[9] / 1024:0} KB";
+            foreach (var g in all.GroupBy(v => (int)v[0])) { var s = Enumerable.Range(0, 10).Select(i => g.Average(v => v[i])).ToArray(); log($"spikes, second {g.Key}: chip {s[2]:0.00} most {g.Max(v => v[2]):0.00} ms, draws {g.Min(v => v[3])}-{g.Max(v => v[3])}, points {g.Min(v => v[5]) / 1000:0}-{g.Max(v => v[5]) / 1000:0}k, sent {s[8] / 1024:0}+{s[9] / 1024:0} KB"); }
+            foreach (var v in all.OrderByDescending(v => v[2]).Take(8)) log("spike at " + Row(v)); foreach (var x in r) x.Dispose();
+        }
         // "clouds <s> <part of a name>": what a particle cloud is made of
         public static void Clouds(string name, Action<string> log)
         {
