@@ -9,11 +9,11 @@ namespace EnaPort
 {
     // Which threads may run on which of the phone's cores. Unity ties its main, drawing, helper and loading threads to the fast cores, and what these start (sound, video) inherits it.
     // On a phone with only two fast cores everything queues for those two while six small ones have room. There: the main and the drawing thread keep the fast cores, sound, video and our diary go
-    // to the small ones, all others may run anywhere. A phone with more than three fast cores stays as Unity has it. Setting: "cores" in performance.ini. GPL-3.0-or-later.
+    // to the small ones, all others may run anywhere. A phone with more than three fast cores stays as Unity has it. Setting: "cores" in performance.ini, off unless the player turns it on: not proven on a weak phone yet, and sound costs more on small cores. GPL-3.0-or-later.
     public static class Cores
     {
         sealed class T { public string name; public ulong first, set; public bool sure; }
-        static readonly Dictionary<int, T> s_Threads = new Dictionary<int, T>(); static ulong s_Fast, s_All; static bool s_On = true, s_Forced; static int s_Failed, s_Again, s_Told; static string s_Said = "";
+        static readonly Dictionary<int, T> s_Threads = new Dictionary<int, T>(); static ulong s_Fast, s_All; static bool s_On, s_Forced; static int s_Failed, s_Again, s_Told; static string s_Said = "";
         public static string Root = "/proc/self";      // for tests
 
         static int Count(ulong m) { int n = 0; for (; m != 0; m &= m - 1) n++; return n; }

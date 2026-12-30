@@ -285,7 +285,7 @@ public class LauncherActivity extends KitActivity {
         o.addView(choice(ini, "shadows", "Shadows", new String[]{"1.00", "0.50", "0.00"}, new String[]{"Full", "Only near", "Off"}, "1.00", null));
         o.addView(choice(ini, "smooth", "Edge smoothing", new String[]{"1", "2", "4"}, new String[]{"Off", "2x", "4x"}, "1", "Smoother edges, more work for the graphics chip."));
         o.addView(toggle(ini, "glow", "Glow around bright things", "on", "off", "on", null));
-        o.addView(toggle(ini, "cores", "Use the small cores too", "on", "off", "on", "Spreads the work on phones with only two or three fast cores. Other phones stay as they are."));
+        o.addView(toggle(ini, "cores", "Use the small cores too", "on", "off", "off", "May help phones with only two or three fast cores. Turn it off again if the sound crackles. Other phones stay as they are."));
         o.addView(choice(ini, "api", "Graphics system", new String[]{"vulkan", "gles"}, new String[]{"Vulkan", "OpenGL (test)"}, "vulkan",
                 "Only for phones with a broken picture. Close the game first; it counts from the next start."));
         content.addView(o);
