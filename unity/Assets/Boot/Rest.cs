@@ -15,29 +15,36 @@ namespace EnaPort
         class One { public Animator A; public Renderer[] R; public bool Off, Never; public float Next, Since; public int Until; public Vector3 At, Stood; public bool Walks; public float Size; }
         static readonly HashSet<string> s_Fine = new HashSet<string> { "NPCHeadFollow", "TalkingAnimator", "WanderWithinBounds" };      // these only tell the animator something or turn a bone after it; none asks where in a clip it is (the game's only two scripts that ask are SeaLegManager and ContinueAnimationAndDestroy)
         static readonly List<One> s_All = new List<One>(); static readonly Queue<float> s_Look = new Queue<float>(); static bool s_Ready, s_Was = true; static int s_Turn; static Action<string> s_Log; static string s_Why = ""; static int s_Woken, s_Asleep;
+        const float Every = 4; static float s_Next; static int s_Known, s_New; static readonly HashSet<Animator> s_Asked = new HashSet<Animator>(); static readonly SortedDictionary<string, int> s_No = new SortedDictionary<string, int>(); static readonly Queue<Animator> s_Queue = new Queue<Animator>(); static HashSet<Animator> s_Led = new HashSet<Animator>();
 
         public static void Start(Action<string> log)
         {
             if (s_Ready) return; s_Ready = true; s_Log = log;
-            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => { if (m == UnityEngine.SceneManagement.LoadSceneMode.Single) s_All.Clear(); s_Look.Clear(); float t = Time.realtimeSinceStartup; foreach (var x in new[] { 1.1f, 6.3f, 20.7f }) s_Look.Enqueue(t + x); };
+            UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => { if (m == UnityEngine.SceneManagement.LoadSceneMode.Single) { s_All.Clear(); s_Asked.Clear(); s_No.Clear(); s_Queue.Clear(); s_Known = s_New = 0; } s_Look.Clear(); float t = Time.realtimeSinceStartup; foreach (var x in new[] { 1.1f, 6.3f, 20.7f }) s_Look.Enqueue(t + x); };
             var loop = PlayerLoop.GetCurrentPlayerLoop(); var top = loop.subSystemList;
             for (int i = 0; i < top.Length; i++) if (top[i].type == typeof(UnityEngine.PlayerLoop.PreLateUpdate)) top[i].subSystemList = new[] { new PlayerLoopSystem { type = typeof(Rest), updateDelegate = Turn } }.Concat(top[i].subSystemList).ToArray(); PlayerLoop.SetPlayerLoop(loop);
         }
-        static void Gather()
+        // Some come long after the level: the Hub's opening scene switches 155 dancing legs on after a minute, and they stay. So their number is looked at every few seconds, and only when it has changed, the new ones are asked, a few in each frame.
+        static void Gather(bool always)
         {
-            var had = new HashSet<Animator>(s_All.Select(o => o.A)); var led = new HashSet<Animator>(); var no = new SortedDictionary<string, int>(); int n = 0;
+            var now = UnityEngine.Object.FindObjectsOfType<Animator>(); int on = 0; foreach (var a in now) if (a.enabled) on++; foreach (var o in s_All) if (o.Off) on++; if (!always && on == s_Known) return; s_Known = on; var led = new HashSet<Animator>();
+            foreach (var a in now) if (a.enabled && s_Asked.Add(a)) s_Queue.Enqueue(a); if (s_Queue.Count == 0) return;
             foreach (var d in Resources.FindObjectsOfTypeAll<UnityEngine.Playables.PlayableDirector>())
             {
                 if (d.playableAsset == null) continue;
                 foreach (var o in d.playableAsset.outputs) { if (o.sourceObject == null) continue; var b = d.GetGenericBinding(o.sourceObject); var a = b as Animator; if (a == null && b is GameObject g) a = g.GetComponent<Animator>(); if (a != null) led.Add(a); }
             }
-            foreach (var a in UnityEngine.Object.FindObjectsOfType<Animator>())
+            s_Led = led; foreach (var o in s_All) if (!o.Never && o.A != null && led.Contains(o.A)) { if (o.Off) o.A.enabled = true; o.Off = false; o.Never = true; }
+        }
+        static void Ask(int most)
+        {
+            while (most-- > 0 && s_Queue.Count > 0)
             {
-                if (had.Contains(a) || !a.enabled) continue; var r = a.GetComponentsInChildren<Renderer>(true); string why = Why(a, r, led);
-                if (why != null) { no.TryGetValue(why, out int k); no[why] = k + 1; continue; }
-                s_All.Add(new One { A = a, R = r, Since = Time.time, At = r[0].bounds.center - a.transform.position, Stood = a.transform.localPosition, Walks = a.GetComponents<MonoBehaviour>().Any(m => m != null && m.GetType().Name == "WanderWithinBounds"), Size = r[0].bounds.extents.magnitude }); n++;
+                var a = s_Queue.Dequeue(); if (a == null) continue; if (!a.enabled) { s_Asked.Remove(a); continue; } var r = a.GetComponentsInChildren<Renderer>(true); string why = Why(a, r, s_Led);
+                if (why != null) { s_No.TryGetValue(why, out int k); s_No[why] = k + 1; continue; }
+                s_All.Add(new One { A = a, R = r, Since = Time.time, At = r[0].bounds.center - a.transform.position, Stood = a.transform.localPosition, Walks = a.GetComponents<MonoBehaviour>().Any(m => m != null && m.GetType().Name == "WanderWithinBounds"), Size = r[0].bounds.extents.magnitude }); s_New++;
             }
-            s_Why = string.Join(", ", no.Select(k => $"{k.Value} {k.Key}")); if (n > 0) s_Log?.Invoke($"resting: {n} characters may rest while nobody sees them; not: {s_Why}");
+            if (s_Queue.Count > 0 || s_New == 0) return; s_Why = string.Join(", ", s_No.Select(k => $"{k.Value} {k.Key}")); s_Log?.Invoke($"resting: {s_New} characters may rest while nobody sees them; not: {s_Why}"); s_New = 0;
         }
         static string Why(Animator a, Renderer[] r, HashSet<Animator> led)
         {
@@ -54,7 +61,7 @@ namespace EnaPort
         // right before the animations are worked out
         static void Turn()
         {
-            float now = Time.realtimeSinceStartup; if (s_Look.Count > 0 && now > s_Look.Peek()) { s_Look.Dequeue(); Gather(); }
+            float now = Time.realtimeSinceStartup; if (s_Look.Count > 0 && now > s_Look.Peek()) { s_Look.Dequeue(); s_Next = now + Every; Gather(true); } else if (s_Look.Count < 3 && now > s_Next) { s_Next = now + Every; Gather(false); } if (s_Queue.Count > 0) Ask(6);
             if (On != s_Was) { s_Was = On; if (!On) foreach (var o in s_All) if (o.Off && o.A != null) { o.A.enabled = true; o.Off = false; } } if (!On) return; int f = Time.frameCount; s_Turn = (s_Turn + 1) & 3;
             if (Watching) Watched();
             for (int i = 0; i < s_All.Count; i++)

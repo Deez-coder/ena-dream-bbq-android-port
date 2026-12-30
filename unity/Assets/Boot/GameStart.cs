@@ -126,7 +126,7 @@ namespace EnaPort
                 for (int i = 0; i < QualitySettings.names.Length; i++) { var rp = open.Where(b => !b.isStreamedSceneAssetBundle).Select(b => b.LoadAsset("pipeline/" + QualitySettings.names[i].ToLowerInvariant())).OfType<RenderPipelineAsset>().FirstOrDefault(); QualitySettings.SetQualityLevel(i, false); if (rp != null) QualitySettings.renderPipeline = rp; Log($"quality {QualitySettings.names[i]}: {(rp != null ? rp.name : "no pipeline")}"); }
                 QualitySettings.SetQualityLevel(now, false);
             }
-            else if (File.Exists(shaders)) { Log("renderers: " + Renderers.Use(n => open.Where(b => !b.isStreamedSceneAssetBundle).Select(b => b.LoadAsset(n)).FirstOrDefault(o => o != null))); Screens.Start(Log); Rest.Start(Log); Hide.Start(Path.Combine(Dir, "walls"), Log); Layers.Start(); Speed.Picture(); Log(Speed.Look()); }
+            else if (File.Exists(shaders)) { Log("renderers: " + Renderers.Use(n => open.Where(b => !b.isStreamedSceneAssetBundle).Select(b => b.LoadAsset(n)).FirstOrDefault(o => o != null))); Screens.Start(Log); Rest.Start(Log); Sparks.Start(Log); Hide.Start(Path.Combine(Dir, "walls"), Log); Layers.Start(); Speed.Picture(); Log(Speed.Look()); }
 
             var ours = new HashSet<string>(File.ReadAllLines(Path.Combine(Dir, "list.txt")).Select(l => l.Trim()));
             m_Methods = JsonUtility.FromJson<Methods>(File.ReadAllText(Path.Combine(Dir, "RuntimeInitializeOnLoads.json"))).root.Where(m => ours.Contains(m.assemblyName)).ToArray();
@@ -211,7 +211,7 @@ namespace EnaPort
         }
         void OnApplicationFocus(bool on) { if (on) { Touch.Again(); Speed.Again(); if (s_Skipper != null && !Check.Running) { var ask = Check.Wanted(); if (ask == "here") StartCoroutine(Check.Run(Log)); else if (ask != "") Log("the tour needs a fresh start of the game"); } } else Speed.Left(); }
         void OnApplicationPause(bool away) => Diary.Away(away);
-        void LateUpdate() { Screens.Tick(); Videos.Tick(); Cutscene.Tick(); }
+        void LateUpdate() { Screens.Tick(); Videos.Tick(); Cutscene.Tick(); Sparks.Tick(); }
         string Frames() { var s = $"graphics chip {(m_GpuFrames > 0 ? $"{m_Gpu / m_GpuFrames:0.00} ms, most {m_GpuMost:0.00}, {m_GpuFrames} frames" : "no times")}; slowest frame {m_Slow * 1000:0.0} ms, {m_SlowFrames} over 25 ms"; m_Gpu = m_GpuMost = m_Slow = 0; m_GpuFrames = m_SlowFrames = 0; return s; }
         IEnumerator Commands()
         {
@@ -222,7 +222,7 @@ namespace EnaPort
         IEnumerator Tests(string[] lines)
         {
             const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic; float zero = Time.realtimeSinceStartup; m_Clock = Time.time;
-            foreach (var l in lines.Select(l => l.Split(' ')).Where(l => l[0] == "look" || l[0] == "to" || l[0] == "shot" || l[0] == "state" || l[0] == "list" || l[0] == "click" || l[0] == "tap" || l[0] == "texts" || l[0] == "mem" || l[0] == "away" || l[0] == "limit" || l[0] == "hz" || l[0] == "heads" || l[0] == "still" || l[0] == "rest" || l[0] == "specks" || l[0] == "watts" || l[0] == "far" || l[0] == "open" || l[0] == "off" || l[0] == "pair" || l[0] == "passes" || l[0] == "readers" || l[0] == "sky" || l[0] == "unseen" || l[0] == "spikes" || l[0] == "wrong" || l[0] == "layers" || l[0] == "nowalls" || l[0] == "turn" || l[0] == "check" || l[0] == "cost" || l[0] == "clouds" || l[0] == "hide" || l[0] == "ab" || l[0] == "parts" || l[0] == "stand" || l[0] == "glyphs" || l[0] == "controller" || l[0] == "see" || l[0] == "screens" || l[0] == "freeze" || l[0] == "sync" || l[0] == "farthings" || l[0] == "timeline" || l[0] == "mute" || l[0] == "cutscene" || l[0] == "show" || l[0] == "paths" || l[0] == "wiggle" || l[0] == "give" || l[0] == "window" || l[0] == "bars" || l[0] == "hang" || l[0] == "fail" || l[0] == "videos" || l[0] == "video-rest" || l[0] == "video-shot" || l[0] == "video-watch" || l[0] == "video-files" || l[0] == "video-clips").OrderBy(l => float.Parse(l[1], System.Globalization.CultureInfo.InvariantCulture)))
+            foreach (var l in lines.Select(l => l.Split(' ')).Where(l => l[0] == "look" || l[0] == "to" || l[0] == "shot" || l[0] == "state" || l[0] == "list" || l[0] == "click" || l[0] == "tap" || l[0] == "texts" || l[0] == "mem" || l[0] == "away" || l[0] == "limit" || l[0] == "hz" || l[0] == "heads" || l[0] == "still" || l[0] == "rest" || l[0] == "specks" || l[0] == "watts" || l[0] == "far" || l[0] == "open" || l[0] == "off" || l[0] == "pair" || l[0] == "passes" || l[0] == "readers" || l[0] == "sky" || l[0] == "unseen" || l[0] == "spikes" || l[0] == "census" || l[0] == "sparks" || l[0] == "noise" || l[0] == "cpu" || l[0] == "grains" || l[0] == "wrong" || l[0] == "layers" || l[0] == "nowalls" || l[0] == "turn" || l[0] == "check" || l[0] == "cost" || l[0] == "clouds" || l[0] == "hide" || l[0] == "ab" || l[0] == "parts" || l[0] == "stand" || l[0] == "glyphs" || l[0] == "controller" || l[0] == "see" || l[0] == "screens" || l[0] == "freeze" || l[0] == "sync" || l[0] == "farthings" || l[0] == "timeline" || l[0] == "mute" || l[0] == "cutscene" || l[0] == "show" || l[0] == "paths" || l[0] == "wiggle" || l[0] == "give" || l[0] == "window" || l[0] == "bars" || l[0] == "hang" || l[0] == "fail" || l[0] == "videos" || l[0] == "video-rest" || l[0] == "video-shot" || l[0] == "video-watch" || l[0] == "video-files" || l[0] == "video-clips").OrderBy(l => float.Parse(l[1], System.Globalization.CultureInfo.InvariantCulture)))
             {
                 while (Time.realtimeSinceStartup - zero < float.Parse(l[1], System.Globalization.CultureInfo.InvariantCulture)) yield return null;
                 if (l[0] == "shot") { ScreenCapture.CaptureScreenshot(Application.platform == RuntimePlatform.WindowsPlayer ? Path.Combine(Dir, l[2] + ".png") : l[2] + ".png"); continue; }
@@ -313,6 +313,11 @@ namespace EnaPort
                 if (l[0] == "hide") { foreach (var gone in FindObjectsOfType<Renderer>()) if (gone.name.Contains(l[2])) gone.forceRenderingOff = l[3] == "1"; continue; }      // "hide <s> <part of a name> <1 or 0>"
                 if (l[0] == "readers") { Probe.Readers(Log); continue; }
                 if (l[0] == "unseen") { yield return Unseen.Run(Log); continue; }
+                if (l[0] == "grains") { Probe.Grains(Log); continue; }
+                if (l[0] == "sparks") { if (l.Length > 2 && l[2] != "each") Sparks.On = l[2] == "on"; Log(l.Length > 2 && l[2] == "each" ? Sparks.Each() : Sparks.Report()); continue; }      // "sparks <s> on|off"
+                if (l[0] == "noise") { foreach (var ps in FindObjectsOfType<ParticleSystem>()) { var no = ps.noise; if (no.enabled) { if (l[2] == "say") Log($"noise: {ps.name} {no.quality}, octaves {no.octaveCount}"); else no.quality = (ParticleSystemNoiseQuality)int.Parse(l[2]); } } continue; }      // "noise <s> say|0|1|2"
+                if (l[0] == "cpu") { yield return Probe.Cpu(float.Parse(l[2], System.Globalization.CultureInfo.InvariantCulture), Log); continue; }
+                if (l[0] == "census") { Log(Probe.Census()); continue; }
                 if (l[0] == "spikes") { yield return Probe.Spikes(l.Length > 2 ? float.Parse(l[2], System.Globalization.CultureInfo.InvariantCulture) : 30, Log); continue; }
                 if (l[0] == "turn") { yield return Unseen.Turn(float.Parse(l[2], System.Globalization.CultureInfo.InvariantCulture), Log); continue; }
                 if (l[0] == "layers") { if (l.Length > 2 && l[2] != "dizzy") Layers.Hold(l[2] == "hold"); Layers.Report(Log, l.Length > 2 && l[2] == "dizzy"); continue; }

@@ -22,6 +22,29 @@ namespace EnaPort
             foreach (var g in all.GroupBy(v => (int)v[0])) { var s = Enumerable.Range(0, 10).Select(i => g.Average(v => v[i])).ToArray(); log($"spikes, second {g.Key}: chip {s[2]:0.00} most {g.Max(v => v[2]):0.00} ms, draws {g.Min(v => v[3])}-{g.Max(v => v[3])}, points {g.Min(v => v[5]) / 1000:0}-{g.Max(v => v[5]) / 1000:0}k, sent {s[8] / 1024:0}+{s[9] / 1024:0} KB"); }
             foreach (var v in all.OrderByDescending(v => v[2]).Take(8)) log("spike at " + Row(v)); foreach (var x in r) x.Dispose();
         }
+        // "cpu <s> <seconds>": what all threads of the program together work in a frame
+        public static System.Collections.IEnumerator Cpu(float sec, Action<string> log)
+        {
+            var p = System.Diagnostics.Process.GetCurrentProcess(); double a = p.TotalProcessorTime.TotalMilliseconds; int f = Time.frameCount; yield return new WaitForSecondsRealtime(sec); p.Refresh(); f = Time.frameCount - f;
+            log($"cpu: {(p.TotalProcessorTime.TotalMilliseconds - a) / f:0.00} ms a frame over {f} frames; {UnityEngine.Object.FindObjectsOfType<ParticleSystem>().Sum(x => x.particleCount)} grains; {Sparks.Report()}; {Rest.Report().Split(',')[0]}");
+        }
+        // "grains <s>": the particle clouds with the most grains
+        public static void Grains(Action<string> log)
+        {
+            var hid = new System.Collections.Generic.HashSet<Renderer>(Hide.Now()); foreach (var p in UnityEngine.Object.FindObjectsOfType<ParticleSystem>().OrderByDescending(p => p.particleCount).Take(12))
+            {
+                var m = p.main; var r = p.GetComponent<ParticleSystemRenderer>(); string path = p.name; for (var x = p.transform.parent; x != null; x = x.parent) path = x.name + "/" + path; float far = Camera.main == null ? 0 : Vector3.Distance(Camera.main.transform.position, p.transform.position);
+                log($"grains: {p.particleCount} of {m.maxParticles}, {path}, {far:0} m away, {(r.isVisible ? "SEEN" : "unseen")}{(hid.Contains(r) ? " hidden by us" : "")}{(r.enabled ? "" : " not drawn")}, culling {m.cullingMode}, loop {m.loop}, life {m.startLifetime.constantMax}, rate {p.emission.rateOverTime.constantMax}, {m.simulationSpace}, speed {m.simulationSpeed}, collision {p.collision.enabled}, trails {p.trails.enabled}, noise {p.noise.enabled}, lights {p.lights.enabled}, sub {p.subEmitters.enabled}, sorted {r.sortMode}, {r.renderMode}, {(r.sharedMaterial == null ? "-" : r.sharedMaterial.shader.name)}");
+            }
+        }
+        // "census <s>": how much is going on in the level, to see what a cutscene leaves behind
+        public static string Census()
+        {
+            var an = UnityEngine.Object.FindObjectsOfType<Animator>().Where(a => a.isActiveAndEnabled && a.runtimeAnimatorController != null).ToArray(); var skin = UnityEngine.Object.FindObjectsOfType<SkinnedMeshRenderer>().Where(r => r.enabled).ToArray(); var parts = UnityEngine.Object.FindObjectsOfType<ParticleSystem>(); var all = UnityEngine.Object.FindObjectsOfType<Renderer>();
+            var dir = UnityEngine.Object.FindObjectsOfType<UnityEngine.Playables.PlayableDirector>().Where(d => d.state == UnityEngine.Playables.PlayState.Playing).ToArray(); var body = UnityEngine.Object.FindObjectsOfType<Rigidbody>(); var film = UnityEngine.Object.FindObjectsOfType<UnityEngine.Video.VideoPlayer>().Where(v => v.isPlaying).ToArray();
+            return $"census: animators {an.Length} (seen {an.Count(a => a.GetComponentsInChildren<Renderer>().Any(r => r.isVisible))}), skins {skin.Length} (seen {skin.Count(r => r.isVisible)}, unseen but worked out {skin.Count(r => r.updateWhenOffscreen && !r.isVisible)}), clouds {parts.Length} ({parts.Sum(p => p.particleCount)} grains), things {all.Length} (seen {all.Count(r => r.isVisible)}), bodies {body.Length} (awake {body.Count(b => !b.IsSleeping())}), cloths {UnityEngine.Object.FindObjectsOfType<Cloth>().Length}, "
+                + $"timelines [{string.Join(", ", dir.Select(d => $"{d.name} {d.time:0}/{d.duration:0} s"))}], videos [{string.Join(", ", film.Select(v => v.name + " " + v.width + "x" + v.height))}], sounds {UnityEngine.Object.FindObjectsOfType<MonoBehaviour>().Count(m => m.GetType().Name == "StudioEventEmitter")}; {Rest.Report()}; kinds: {string.Join(", ", an.GroupBy(a => (a.transform.parent != null ? a.transform.parent.name + "/" : "") + System.Text.RegularExpressions.Regex.Replace(a.name, @"[ (]*\d*\)?$", "") + " " + a.cullingMode + " " + a.runtimeAnimatorController.name + (a.GetComponentsInChildren<Renderer>().Any(r => r.isVisible) ? " SEEN" : "")).OrderByDescending(g => g.Count()).Take(14).Select(g => g.Count() + "x " + g.Key))}";
+        }
         // "clouds <s> <part of a name>": what a particle cloud is made of
         public static void Clouds(string name, Action<string> log)
         {

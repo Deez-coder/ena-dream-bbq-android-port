@@ -45,7 +45,8 @@ namespace EnaPort
 
         // Android has no cursor to lock: remember what the game asked for. Locked = playing, free = something to click on.
         static CursorLockMode s_Lock;
-        public static CursorLockMode lockState { get => s_Lock; set { s_Lock = value; if (Application.platform == RuntimePlatform.WindowsPlayer && s_Script == null) Cursor.lockState = value; } }
+        public static CursorLockMode lockState { get => s_Lock; set { s_Lock = value; if (s_Mouse) Cursor.lockState = value; } }
+        static readonly bool s_Mouse = Application.platform == RuntimePlatform.WindowsPlayer && Array.IndexOf(Environment.GetCommandLineArgs(), "-mouse") >= 0;      // the PC viewer, played by hand: Windows locks the mouse for all desktops, so a hidden test run must never ask for it
 
         // ---- set by GameStart once the game's code is there ----
         public static Func<bool> Talking = () => false, Cutscene = () => false, Overlay = () => false, CanSkip = () => false, Skipping = () => false, Running = () => false, RunStays = () => false;      // RunStays: one press starts running, the next one stops it (the game's option, on by default)
