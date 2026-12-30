@@ -12,7 +12,7 @@ namespace EnaPort
     public static class Rest
     {
         public static bool On = true, Watching; const float Pause = 1, Watch = 3;
-        class One { public Animator A; public Renderer[] R; public bool Off, Never; public float Next, Since; public int Until; public Vector3 At, Stood; public bool Walks; public float Size; }
+        class One { public Animator A; public Renderer[] R; public bool Off, Never; public float Next, Since; public int Until; public Vector3 At, Stood; public bool Walks, Any; public float Size; }
         static readonly HashSet<string> s_Fine = new HashSet<string> { "NPCHeadFollow", "TalkingAnimator", "WanderWithinBounds" };      // these only tell the animator something or turn a bone after it; none asks where in a clip it is (the game's only two scripts that ask are SeaLegManager and ContinueAnimationAndDestroy)
         static readonly List<One> s_All = new List<One>(); static readonly Queue<float> s_Look = new Queue<float>(); static bool s_Ready, s_Was = true; static int s_Turn; static Action<string> s_Log; static string s_Why = ""; static int s_Woken, s_Asleep;
         const float Every = 4; static float s_Next; static int s_Known, s_New; static readonly HashSet<Animator> s_Asked = new HashSet<Animator>(); static readonly SortedDictionary<string, int> s_No = new SortedDictionary<string, int>(); static readonly Queue<Animator> s_Queue = new Queue<Animator>(); static HashSet<Animator> s_Led = new HashSet<Animator>();
@@ -42,7 +42,7 @@ namespace EnaPort
             {
                 var a = s_Queue.Dequeue(); if (a == null) continue; if (!a.enabled) { s_Asked.Remove(a); continue; } var r = a.GetComponentsInChildren<Renderer>(true); string why = Why(a, r, s_Led);
                 if (why != null) { s_No.TryGetValue(why, out int k); s_No[why] = k + 1; continue; }
-                s_All.Add(new One { A = a, R = r, Since = Time.time, At = r[0].bounds.center - a.transform.position, Stood = a.transform.localPosition, Walks = a.GetComponents<MonoBehaviour>().Any(m => m != null && m.GetType().Name == "WanderWithinBounds"), Size = r[0].bounds.extents.magnitude }); s_New++;
+                s_All.Add(new One { A = a, R = r, Since = Time.time, At = r[0].bounds.center - a.transform.position, Stood = a.transform.localPosition, Walks = a.GetComponents<MonoBehaviour>().Any(m => m != null && m.GetType().Name == "WanderWithinBounds"), Size = r[0].bounds.extents.magnitude, Any = a.runtimeAnimatorController.name == "AC_AboveWater_SeaLegs" }); s_New++;
             }
             if (s_Queue.Count > 0 || s_New == 0) return; s_Why = string.Join(", ", s_No.Select(k => $"{k.Value} {k.Key}")); s_Log?.Invoke($"resting: {s_New} characters may rest while nobody sees them; not: {s_Why}"); s_New = 0;
         }
@@ -70,7 +70,8 @@ namespace EnaPort
                 if (o.Off) { if (now < o.Next && !Seen(o)) continue; if (o.A == null) { o.Never = true; continue; } if (o.A.enabled) { o.Never = true; continue; } if (now < o.Next) s_Woken++; o.A.enabled = true; o.Off = false; o.Until = f + 2; continue; }      // on again though we had switched it off: a script does that itself
                 if ((i & 3) != s_Turn || f < o.Until) continue; if (o.A == null) { o.Never = true; continue; } if (!o.A.isActiveAndEnabled) continue;
                 if (o.R[0] != null && ((o.R[0].bounds.center - o.A.transform.position - o.At).magnitude > Mathf.Max(1, o.Size) || !o.Walks && (o.A.transform.localPosition - o.Stood).magnitude > .5f)) { o.Never = true; continue; }      // it goes somewhere
-                if (Time.time - o.Since < Watch || Seen(o) || !Round(o.A)) continue; o.A.enabled = false; o.Off = true; o.Next = now + Pause + i % 16 * .02f;
+                if (Time.time - o.Since < Watch || Seen(o) || !o.Any && !Round(o.A)) continue;      // the sea's legs may stop in the middle of a kick: nobody waits for its end
+                o.A.enabled = false; o.Off = true; o.Next = now + Pause + i % 16 * .02f;
             }
         }
         public static string Report() => $"resting: {s_All.Count(o => o.Off)} of {s_All.Count} rest, {s_All.Count(o => o.Never)} left alone, {s_Woken} woken by being seen, longest seen asleep {s_Asleep} frames, {s_All.Count(o => !o.Off && !o.Never && o.A != null && o.A.isActiveAndEnabled && Seen(o))} seen, {s_All.Count(o => !o.Off && !o.Never && o.A != null && o.A.isActiveAndEnabled && !Round(o.A))} not in a round clip; not: {s_Why}";

@@ -133,6 +133,24 @@ namespace EnaPort
             catch (Exception e) { return "? " + e.Message; }
         }
 
+        // How fast the cores run, looked at every 2.5 s: a warm phone holds them down long before Android calls it "slowed by heat", and then every thread takes longer for the same work.
+        static string[] s_Policies; static long[] s_Now, s_May, s_Can; static readonly Dictionary<int, int> s_On = new Dictionary<int, int>(); static int s_Looks; static string s_Cores = "/sys/devices/system/cpu/cpufreq";
+        static void Clocks()
+        {
+            try
+            {
+                if (s_Policies == null) { s_Policies = Directory.Exists(s_Cores) ? Directory.GetDirectories(s_Cores, "policy*").OrderBy(p => int.Parse(Path.GetFileName(p).Substring(6))).ToArray() : new string[0]; s_Now = new long[s_Policies.Length]; s_May = new long[s_Policies.Length]; s_Can = new long[s_Policies.Length]; }
+                if (s_Policies.Length == 0) return; for (int i = 0; i < s_Policies.Length; i++) { long Get(string n) => long.Parse(File.ReadAllText(s_Policies[i] + "/" + n)); s_Now[i] += Get("scaling_cur_freq"); s_May[i] += Get("scaling_max_freq"); s_Can[i] = Get("cpuinfo_max_freq"); }
+                s_Looks++; foreach (var b in s_Books) if (b.Value.name == "UnityMain") { string s = File.ReadAllText(b.Key + "/stat"); int cpu = int.Parse(s.Substring(s.LastIndexOf(')') + 2).Split(' ')[36]); s_On.TryGetValue(cpu, out int k); s_On[cpu] = k + 1; break; }
+            }
+            catch (Exception) { s_Policies = new string[0]; }      // not every phone lets an app read this
+        }
+        static string ClockReport()
+        {
+            if (s_Looks == 0) return ""; int n = s_Looks; string o = string.Join(", ", s_Policies.Select((p, i) => $"from core {Path.GetFileName(p).Substring(6)} {s_Now[i] / n / 1e6:0.00} (allowed {s_May[i] / n / 1e6:0.00} of {s_Can[i] / 1e6:0.00})")) + "; main thread seen on core " + string.Join(", ", s_On.OrderByDescending(x => x.Value).Take(5).Select(x => $"{x.Key} {x.Value}x"));
+            Array.Clear(s_Now, 0, s_Now.Length); Array.Clear(s_May, 0, s_May.Length); s_On.Clear(); s_Looks = 0; return o;
+        }
+
         // ---- the thread ----
         static readonly Regex s_Account = new Regex(@"7656119\d{10}");      // a Steam account's number, should the game ever print one
         static void Work()
@@ -140,7 +158,7 @@ namespace EnaPort
             long size = 0; bool frozen = false; long told = 0;
             while (true)
             {
-                s_New.WaitOne(s_Away ? 60000 : 2500); var cost = s_Cost; if (cost != null) { s_Cost = null; var l = Costs(cost.Value.frames); if (l != "") s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {cost.Value.scene}, threads, ms a frame worked + waited for a free core: {l}"); }
+                s_New.WaitOne(s_Away ? 60000 : 2500); if (!s_Away) Clocks(); var cost = s_Cost; if (cost != null) { s_Cost = null; var l = Costs(cost.Value.frames); if (l != "") s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {cost.Value.scene}, threads, ms a frame worked + waited for a free core: {l}"); string g = ClockReport(); if (g != "") s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} {cost.Value.scene}, clocks in GHz: {g}"); }
                 long still = s_Clock.ElapsedMilliseconds - Volatile.Read(ref s_Frame);
                 if (!s_Away && !s_Closed && still > 5000 && (!frozen || still - told > 30000)) { var last = s_Last; frozen = true; told = still; s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} FROZEN: no new frame for {still / 1000} s in {s_Scene}, {s_Mode}. Last line: {Short(last, 200)}. Threads: {Threads()}"); }
                 else if (frozen && still < 1000) { frozen = false; told = 0; s_Lines.Enqueue($"{DateTime.Now:HH:mm:ss.fff} goes on"); }

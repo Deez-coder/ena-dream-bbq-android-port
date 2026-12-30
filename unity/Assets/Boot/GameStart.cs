@@ -316,7 +316,7 @@ namespace EnaPort
                 if (l[0] == "thin") { if (l.Length > 2) Thin.On = l[2] == "on"; if (l.Length > 3) Thin.Most = float.Parse(l[3], System.Globalization.CultureInfo.InvariantCulture); Log(Thin.Report()); continue; }      // "thin <s> [on|off] [points it may be off]"
                 if (l[0] == "heavy") { Probe.Heavy(Log); continue; }
                 if (l[0] == "grains") { Probe.Grains(Log); continue; }
-                if (l[0] == "sparks") { if (l.Length > 2 && l[2] != "each") Sparks.On = l[2] == "on"; Log(l.Length > 2 && l[2] == "each" ? Sparks.Each() : Sparks.Report()); continue; }      // "sparks <s> on|off"
+                if (l[0] == "sparks") { if (l.Length > 2 && l[2].StartsWith("far")) { Log(Sparks.Picture(l[2] == "far")); continue; } if (l.Length > 2 && l[2] != "each") Sparks.On = l[2] == "on"; Log(l.Length > 2 && l[2] == "each" ? Sparks.Each() : Sparks.Report()); continue; }      // "sparks <s> on|off"
                 if (l[0] == "noise") { foreach (var ps in FindObjectsOfType<ParticleSystem>()) { var no = ps.noise; if (no.enabled) { if (l[2] == "say") Log($"noise: {ps.name} {no.quality}, octaves {no.octaveCount}"); else no.quality = (ParticleSystemNoiseQuality)int.Parse(l[2]); } } continue; }      // "noise <s> say|0|1|2"
                 if (l[0] == "cpu") { yield return Probe.Cpu(float.Parse(l[2], System.Globalization.CultureInfo.InvariantCulture), Log); continue; }
                 if (l[0] == "census") { Log(Probe.Census()); continue; }
