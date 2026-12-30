@@ -1,11 +1,18 @@
 # For testers
 
-For the closed test of version 1.0.0 beta 1 (build 12; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
+For the closed test of version 1.0.0 beta 1 (build 13; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
 
 ## What you need
 - Your own copy of ENA: Dream BBQ for Windows from Steam (about 3.6 GB to download, 4.3 GB on the disk).
 - An Android phone with a 64-bit processor. Tested on a Galaxy S24 Ultra, one Huawei with a Mali-G57 chip played the Hub and Uncanny Streets at about 60 fps and more (build 3, 3D at 50 %, no shadows); one Samsung A14 with 4 GB of memory took 36 minutes for the set-up and shows 30 fps or more in 8 of 11 levels, standing still (build 7, 3D at 50 %).
 - Room on the phone: the game's data folder (4 GB) plus 6 GB free, or 3 GB free with "Delete the game files as it goes".
+
+## New in build 13
+- **Phones with only two or three fast processor cores** (such as the Galaxy A14) now use their small cores too: sound, videos and helper work no longer stand in line for the fast ones. We don't know yet how much it helps, so your report counts. Other phones stay as they were.
+- Please listen for crackling or gaps in the sound, above all in Uncanny Streets Bright. If you hear any: in the launcher under Graphics, switch "Use the small cores too" off, try the same place again, and tell us if it is gone.
+- The picture test compares both ways by itself on such phones, and reports show which cores the game uses.
+- Has everything from the older builds: you can go straight from any of them to this one. Install it over the old one, don't uninstall. The launcher then asks for one short step.
+- Most useful for us: the picture test (Help, "Start the picture test") with the same settings as last time, phone cool and charged, then a few minutes of play in Uncanny Streets Bright and the Hub, then a report.
 
 ## New in build 12
 - **Uncanny Streets (Outworld) should stutter less**, above all around the market stalls: far away things are drawn with simpler shapes. Please tell us if something changes its shape in front of you, has holes or is missing, and where that was.
