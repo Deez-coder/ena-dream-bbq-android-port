@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>annotations</Nullable><AssemblyName>ena-convert</AssemblyName><DefaultItemExcludes>$(DefaultItemExcludes);Phone/**;PhoneStage/**</DefaultItemExcludes></PropertyGroup>
+  <ItemGroup><PackageReference Include="AssetsTools.NET" Version="3.0.6" /><PackageReference Include="AssetsTools.NET.MonoCecil" Version="3.0.6" /><PackageReference Include="Mono.Cecil" Version="0.11.6" /><PackageReference Include="AssetRipper.TextureDecoder" Version="2.7.0" /></ItemGroup>
+</Project>

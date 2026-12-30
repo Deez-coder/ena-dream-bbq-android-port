@@ -1,0 +1,77 @@
+# For testers
+
+For the closed test of version 1.0.0 beta 1 (build 9; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
+
+## What you need
+- Your own copy of ENA: Dream BBQ for Windows from Steam (about 3.6 GB to download, 4.3 GB on the disk).
+- An Android phone with a 64-bit processor. Tested on a Galaxy S24 Ultra, one Huawei with a Mali-G57 chip played the Hub and Uncanny Streets at about 60 fps and more (build 3, 3D at 50 %, no shadows); one Samsung A14 with 4 GB of memory took 36 minutes for the set-up and shows 30 fps or more in 8 of 11 levels, standing still (build 7, 3D at 50 %).
+- Room on the phone: the game's data folder (4 GB) plus 6 GB free, or 3 GB free with "Delete the game files as it goes".
+
+## New in build 9
+- **Less work in the slowest levels** (the grey level, Lost Village, Uncanny Streets Bright): characters nobody sees stand still until you look at them, and specks too small to notice are no longer drawn. Please tell us if a character stands frozen, jumps when you turn to it, or if something small pops in and out, and where that was.
+- Reports now also show how busy each part of the processor is. That helps us find what still slows the game down.
+- Has everything from build 8: you can go straight from any older build to this one. Install it over the old one, don't uninstall. The launcher then asks for one short step.
+- Most useful for us: the picture test (Help, "Start the picture test") with the same settings as last time, phone cool and charged, then a report. On slow phones also: close the game, start it again and play a little in the level that was slowest.
+
+## New in build 8
+- **The FPS limit now holds on 90 and 144 Hz screens.** 60 could become 90 before. Everybody's limit goes back to 60 once with this build: if you want 30 or 120, choose it again (launcher, Graphics). On a screen that stays at 90 Hz, 60 can look a little uneven; please tell us.
+- The short freeze a few seconds after a level starts (since build 7, up to half a second on slow phones) should be gone.
+- Reports now also hold the game's own video options.
+- Has everything from build 7: you can go straight from any older build to this one. Install it over the old one, don't uninstall. The launcher then asks for one short step.
+- Most useful for us: the picture test (Help, "Start the picture test"), phone cool and charged, then a report. On slow phones also: close the game, start it again and play a little in the level that was slowest.
+
+## New in build 7
+- **Much less is drawn in most levels**: what stands behind walls, huts and in the bends of the rainbow tunnel is left out, and empty layers over the picture are too. It should look exactly as before. Please tell us if something is missing, appears late or flickers, above all while turning quickly, and where that was.
+- Two drawing faults of build 6 are fixed: things showing through the ground in Lost Village, and ground from the background over the real one in Uncanny Streets.
+- **Cutscene videos** (launcher, Graphics): a lighter choice for cutscenes that stutter. It lowers the videos' quality, so it is off unless you want it. What lies under the black bars is no longer drawn.
+- Most useful for us: the picture test again (Help, "Start the picture test") with the same settings as last time, phone cool and charged, then a report.
+- Install it over the older build, don't uninstall. The launcher then asks for one short step. It takes a little longer than last time.
+
+## New in build 6
+- **Picture test by itself** (launcher, Help, "Start the picture test"): the game goes to twelve places in its levels and takes pictures and times at each, about seven minutes. Touches do nothing meanwhile, and your saves are not used. To stop, hold a finger on the screen for three seconds. Best with a cool phone; then share a report from the same page. This tells us more than anything else. "Test where I stand" is the older test for one place.
+- The game's hints now show the names of our touch buttons (TALK, JUMP, TAP for things on the screen). When a controller is used they should change to its buttons, and back with the next touch. Not tried with a real controller on a phone yet: please tell us.
+- Sound that repeated when a cutscene ran too slowly should be gone. Instead there can be short silences while the picture catches up.
+- Some steps for the graphics chip are cheaper; everything should look as before.
+- Install it over the older build, don't uninstall. The launcher then asks for one short step.
+
+## Deleting a save
+In the save slots tap "Reset Mode" at the bottom left, tap the slot, wait about three seconds until "Reset" lights up, and tap it. This can't be undone. "Cancel Reset" leaves the mode.
+
+## New in build 5
+- The Hub needs about a third less of the graphics chip (measured on the S24 Ultra; weaker phones not measured yet). The mist over the red sea, the painted sky and the sea are drawn in a cheaper way and should look as before. Please tell us if the mist flickers, has blocky edges or is missing.
+- Most useful for us: the same place in the Hub as in your last report, same settings, phone cool, then the picture test and a report.
+- Install it over the older build, don't uninstall. The launcher then asks for one short step. There was no build 4 for testers.
+
+## New in build 3
+- Less work for the graphics chip: the far sky, copies of the whole screen, and the menu layer. The game should look exactly as before. Please tell us if anything is missing.
+- Picture test (launcher, Help): continue your game, walk to the place that is slow or looks wrong, stand still for about a minute. The picture changes while it runs. Then share a report from the same page: small pictures of the game are in it.
+- Graphics, "Graphics system": OpenGL can be tried if the picture is broken with Vulkan, or the game is slow. Close the game completely first (swipe it away from the recent apps), then switch. It works on the S24 Ultra and hasn't been tried on other phones. If the game doesn't start with it, close it and switch back to Vulkan.
+- Slow phones: 3D resolution 50 %, shadows "Only near" or off, 30 fps, and "Low" video quality in the game's own options.
+- Install it over build 1 or 2, don't uninstall. The launcher then asks for one short step.
+
+## Setting up
+1. Copy the folder `ENA-4-DreamBBQ_Data` from the game's folder on your PC to your phone (any place, for example Download).
+2. Install the app, open it, choose that folder and start the set-up. It takes about 15 minutes on a fast phone, more than an hour on slower ones: keep it on a charger. You can stop it and carry on later.
+3. Press Play.
+
+## Controls
+- Everything can be moved and resized: launcher, Controls, "Edit the layout". There are also settings for size, opacity, camera sensitivity, and two for the joystick (stays in its place; starts running by itself).
+- RUN: one press starts, the next one stops. LOOK: hold it to look around without turning. CALL: a number pad, only where the game lets you dial.
+- The bag closes with MENU or a tap beside everything.
+
+## Reporting a problem
+Launcher, Help: write what happened and what you did just before, then "Share the report" or "Save it as a file". If the game closed by itself, the launcher offers it the next time.
+In it: your words, the logs, phone model, settings, names and sizes of the app's files, and your saved games if you leave that switch on. Nothing is sent by itself.
+
+## Known gaps
+- Not played through from start to end yet: later levels were only visited, so expect bugs there.
+- Hardly tested on other phones. Android 8 or newer is needed.
+- Coloured outlines and some reflections are missing.
+- The Supporter Edition is locked.
+- Not tried on a phone yet: controllers, sharing or saving a report, and the message after a crash. Tell us how they go.
+
+## If the phone gets hot
+Launcher, "Graphics": 60 or 30 fps, then a lower 3D resolution. Please turn on the performance overlay (also temperature and watts) and tell us the numbers.
+
+## Updates
+Install a newer version over the old one, don't uninstall: uninstalling deletes the set-up game and your saves. After an update the launcher asks for one short step.

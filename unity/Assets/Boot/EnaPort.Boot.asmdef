@@ -1,0 +1,1 @@
+{"name":"EnaPort.Boot","references":["HybridCLR.Runtime","Unity.RenderPipelines.Core.Runtime","Unity.RenderPipelines.Universal.Runtime","UnityEngine.UI","Unity.TextMeshPro"],"autoReferenced":true}

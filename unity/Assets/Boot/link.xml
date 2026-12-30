@@ -1,0 +1,10 @@
+<linker>
+  <!-- used by reflection only: AssetBundleCreateRequest.DisableCompatibilityChecks -->
+  <assembly fullname="UnityEngine.AssetBundleModule" preserve="all"/>
+  <!-- used by the game's saved objects, not by its code: without this the inventory preview loses its script -->
+  <assembly fullname="Unity.ProBuilder" preserve="all"/>
+  <!-- called by the player's prepared DLLs (touch), and Addressables by reflection (dialogue files) -->
+  <assembly fullname="EnaPort.Boot" preserve="all"/>
+  <assembly fullname="Unity.Addressables" preserve="all"/>
+  <assembly fullname="Unity.ResourceManager" preserve="all"/>
+</linker>

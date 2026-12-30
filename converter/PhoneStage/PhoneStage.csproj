@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- tools/stage as a native Android program. Built by tools/setup/phone-libs.sh. -->
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>ena-stage</AssemblyName><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><RuntimeIdentifier>linux-bionic-arm64</RuntimeIdentifier><PublishAot>true</PublishAot><PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack><DisableUnsupportedError>true</DisableUnsupportedError><InvariantGlobalization>true</InvariantGlobalization><ConcurrentGarbageCollection>false</ConcurrentGarbageCollection><CppCompilerAndLinker>clang</CppCompilerAndLinker><ObjCopyName>llvm-objcopy</ObjCopyName><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Compile Include="../../tools/stage/*.cs" /><PackageReference Include="Mono.Cecil" Version="0.11.6" /></ItemGroup>
+</Project>
