@@ -8,7 +8,8 @@ Converted on the phone: textures to ASTC, platform numbers, shader references. V
 Rejected: Winlator-style emulation (not native, slow); moving to Unity 2022/6 (every component changes format); a PC-built APK (needs a PC per player).
 
 ## D2: Supporter Edition stays locked unless ownership is proven
-The port must never unlock paid content by itself.
+The port must never unlock paid content by itself. Proof (2026-12-30): the 65 bonus files that Steam gives only to owners, all of them and unchanged. No sign-in and no program on the PC.
+Rejected: asking Steam for an ownership ticket (a helper on the PC, or signing in on the phone): more work for the player, and not needed.
 
 ## D3 (version chosen by the owner 2026-12-26): Unity 2021.3.45f2 with HybridCLR 8.x
 Web research, not tested here `?`: 2021.3.45f2 is the last public 2021.3 and has the fix for CVE-2025-59489, which the game's own 2021.3.35f1 lacks. HybridCLR 9 dropped 2021.3, so
@@ -31,7 +32,7 @@ Read in the licence that came with 2.02.22 (2026-12-27): free only for non-comme
 ## D4 (owner, 2026-12-26): audience, phones, DLC
 - Public release later, so shareable from the start: only our own code, players bring their own Steam copy.
 - Phones: must run well down to low-end with 4 GB. S24 Ultra first, then a low-memory mode. Vulkan first, OpenGL ES as a fallback.
-- Supporter Edition: locked for now; support comes later, with a real ownership check (D2).
+- Supporter Edition: unlocked only by the owner's bonus files (D2).
 
 ## D5 (2026-12-26): same way of running the game's code as the released Ori port
 The owner asked whether this is a decomp port like Ori. Ori's own docs (its D1, D2, D15): it began as decompiled C# rebuilt with IL2CPP on a PC, and moved to the player's patched DLLs under HybridCLR

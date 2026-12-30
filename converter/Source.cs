@@ -18,6 +18,9 @@ static class Source
     // the player's copy isn't complete: the launcher shows what follows "error"
     public static Exception Missing(string what) { Console.WriteLine($"error {what} missing from the game folder or not complete: copy the game to the phone again"); Console.Out.Flush(); Environment.Exit(1); return new FileNotFoundException(what); }
 
+    // something the app does for us; its answer, a number
+    public static int Tell(string line) { lock (s_Lock) { Console.Out.Write(line + "\n"); Console.Out.Flush(); var h = new byte[4]; s_In.ReadExactly(h); return BitConverter.ToInt32(h); } }
+
     static void Read(string name, long at, Span<byte> to)
     {
         int n = to.Length;

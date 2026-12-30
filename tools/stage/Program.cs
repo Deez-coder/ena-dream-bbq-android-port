@@ -91,10 +91,23 @@ foreach (var t in rename.Keys.Select(m => m.DeclaringType).Distinct())
 if (clash > 0) Bad($"{clash} methods now share a name and parameters");
 Console.WriteLine($"overrides: {noted.Count} notes removed, {rename.Count} methods renamed, {refs.Count} references followed");
 
-// ---- 3: no Steam on a phone. The game has a start switch for playing without it (-nosteam); this makes its check always answer as with that switch. Extras that Steam grants stay locked. ----
+// ---- 3: no Steam on a phone. The game has a start switch for playing without it (-nosteam); this makes its check always answer as with that switch. Extras that Steam grants: 3b. ----
 var steam = mods.SelectMany(m => m.Types).FirstOrDefault(t => t.Name == "SteamManager")?.Methods.FirstOrDefault(m => m.Name == "GetShouldIgnoreSteam");
 if (steam == null) Bad("the check for the switch -nosteam was not found");
 else { var b = steam.Body; b.Instructions.Clear(); b.ExceptionHandlers.Clear(); b.Variables.Clear(); b.Instructions.Add(Instruction.Create(OpCodes.Ldc_I4_1)); b.Instructions.Add(Instruction.Create(OpCodes.Ret)); }
+
+// ---- 3b: whether the player owns the Supporter Edition. The game asks Steam; here EnaPort.Supporter answers, which says yes only after the set-up found the owner's bonus files, all of them and unchanged. ----
+{
+    var game = mods.First(m => m.Assembly.Name.Name == "JoelG.ENA4"); var a = game.AssemblyReferences.FirstOrDefault(x => x.Name == "EnaPort.Boot"); if (a == null) game.AssemblyReferences.Add(a = new AssemblyNameReference("EnaPort.Boot", new Version(0, 0, 0, 0)));
+    MethodReference Ask(string n) => new(n, game.TypeSystem.Boolean, new TypeReference("EnaPort", "Supporter", game, a));
+    var owns = game.GetType("JoelG.ENA4.DLCOwnership")?.Methods.FirstOrDefault(m => m.Name == "OwnsContent"); var il = owns?.Body.Instructions; int up = il == null ? -1 : il.ToList().FindIndex(i => i.Operand is MethodReference { Name: "get_Initialized", DeclaringType.Name: "SteamManager" });
+    int id = il == null ? -1 : il.ToList().FindIndex(i => i.Operand is MethodReference { Name: "BIsSubscribedApp" });
+    if (up < 0 || id < up || il[id - 1].OpCode != OpCodes.Newobj || !(il[id - 2].Operand is int app && app == 3416090)) Bad("the check for the Supporter Edition was not found");
+    else { il[up].Operand = Ask("Owned"); il[id - 2].OpCode = OpCodes.Nop; il[id - 2].Operand = null; il[id - 1].OpCode = OpCodes.Nop; il[id - 1].Operand = null; il[id].Operand = Ask("Owned"); }
+    var files = game.GetType("JoelG.ENA4.UI.SupporterContentMenu")?.Methods.FirstOrDefault(m => m.Name == "OpenExtrasDirectory");
+    if (files == null) Bad("the Supporter menu's way to the bonus files was not found");
+    else { var w = files.Body.GetILProcessor(); var first = files.Body.Instructions[0]; w.InsertBefore(first, Instruction.Create(OpCodes.Call, Ask("Show"))); w.InsertBefore(first, Instruction.Create(OpCodes.Brfalse, first)); w.InsertBefore(first, Instruction.Create(OpCodes.Ret)); }
+}
 
 // ---- 4 ----
 if (silent)

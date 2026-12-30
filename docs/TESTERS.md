@@ -50,7 +50,7 @@ In the save slots tap "Reset Mode" at the bottom left, tap the slot, wait about 
 - Install it over build 1 or 2, don't uninstall. The launcher then asks for one short step.
 
 ## Setting up
-1. Copy the folder `ENA-4-DreamBBQ_Data` from the game's folder on your PC to your phone (any place, for example Download).
+1. Copy the whole folder `ENA Dream BBQ` from your PC to your phone (any place, for example Download).
 2. Install the app, open it, choose that folder and start the set-up. It takes about 15 minutes on a fast phone, more than an hour on slower ones: keep it on a charger. You can stop it and carry on later.
 3. Press Play.
 
@@ -67,7 +67,7 @@ In it: your words, the logs, phone model, settings, names and sizes of the app's
 - Not played through from start to end yet: later levels were only visited, so expect bugs there.
 - Hardly tested on other phones. Android 8 or newer is needed.
 - Coloured outlines and some reflections are missing.
-- The Supporter Edition is locked.
+- The Supporter Edition is new and hardly tested on phones. It needs the folder `SupporterEdition` from your PC copy (only owners have it), about 1.6 GB free while it is added, and keeps about 0.7 GB.
 - Not tried on a phone yet: controllers, sharing or saving a report, and the message after a crash. Tell us how they go.
 
 ## If the phone gets hot

@@ -83,7 +83,10 @@ final class VideoConverter {
     }
 
     /* Writes `to` (only once complete). Returns the number of pictures. */
-    static int convert(FileChannel ch, long at, long size, File dir, String name, Watch watch) throws IOException {
+    static int convert(FileChannel ch, long at, long size, File dir, String name, Watch watch) throws IOException { return convert(ch, at, size, dir, name, watch, false); }
+
+    /* spare: not much larger than the original (long making-of videos), instead of as good as possible. */
+    static int convert(FileChannel ch, long at, long size, File dir, String name, Watch watch, boolean spare) throws IOException {
         WebM film = new WebM(ch, at, size);
         int w = film.width, h = film.height, W = film.alpha ? w * 2 : w, count = film.pictures.size();
         if (!can(W, h)) throw new IOException("this phone has no H.264 for " + W + "x" + h);
@@ -94,7 +97,9 @@ final class VideoConverter {
 
         MediaFormat f = MediaFormat.createVideoFormat("video/avc", W, h);
         f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
-        f.setInteger(MediaFormat.KEY_BIT_RATE, (int) Math.min(20000000L, Math.max(600000L, (long) W * h * rate / 11)));
+        long bits = Math.min(20000000L, Math.max(600000L, (long) W * h * rate / 11));
+        if (spare) bits = Math.min(bits, Math.max(1200000L, size * 8 * 1000 / ms * 8 / 5));
+        f.setInteger(MediaFormat.KEY_BIT_RATE, (int) bits);
         f.setInteger(MediaFormat.KEY_FRAME_RATE, rate);
         f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2);
         f.setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR);

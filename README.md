@@ -20,9 +20,12 @@ game (it's [free](https://store.steampowered.com/app/2134320/)). There are no ga
 
 ## How to install (once it's out)
 
-1. Copy the `ENA-4-DreamBBQ_Data` folder from your PC to your phone.
+1. Copy the whole `ENA Dream BBQ` folder from your PC to your phone.
 2. Install the app, pick that folder and start the set-up. It can take from 15 minutes to over an hour.
 3. Press **Play**.
+
+If you own the **Supporter Edition**, its extras are added too. You can also add them later without setting the game up again.
+The app checks for the bonus files that only owners get, so keep the `SupporterEdition` folder in your copy.
 
 Always install updates over the old version. Uninstalling deletes your saves.
 
@@ -31,7 +34,6 @@ Always install updates over the old version. Uninstalling deletes your saves.
 - The game hasn't been played from start to end on a phone yet
 - Some outlines and reflections are missing
 - Some levels are slow on weak phones
-- The Supporter Edition is locked for now
 
 ## Credits
 

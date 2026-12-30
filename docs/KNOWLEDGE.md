@@ -28,7 +28,14 @@ How confirmed: reading the files with UnityPy 1.25.4 (`~/re/ena/notes/census.py`
 - `saves/steam/<id>/save_N.dat` with Steam, `saves/global/save_N.dat` without, encrypted by the game's own class. The PC and the port run the same code, so files should carry over `?`.
 
 ## Supporter Edition (paid DLC, app 3416090)
-Locked in the port, and its extras are left out of the set-up. It stays that way until ownership can be checked properly.
+- **Owners have a folder `SupporterEdition`** beside the data folder: 65 files, 99 MB. The bundle with the videos and pictures (`supportercontent…bundle`, 469 MB) is in everybody's copy and proves nothing.
+- **Check** (`Bonus.java`): sizes and SHA-256 of all 65 (`tools/setup/supporter-files.txt`), whatever their names. Only then the set-up converts the extras and leaves `supporter.txt` in the app's private folder.
+- **The game asks one question** (`DLCOwnership.OwnsContent`). `tools/stage` step 3b sends it to `EnaPort.Supporter`, which looks for that note. "View Bonus Files" opens the phone's file manager.
+- **Bundle** (`converter/Bundle.cs`): LZ4 blocks of 128 KB, read one at a time. 66 VP8 videos (43,157 pictures, 65 plain, 1 see-through) and 138 pictures. The game loads all pictures with its main menu, so they get a lighter setting: 95 MB instead of 213, lowest 36 dB, middle 43 dB.
+- Four videos carry Vorbis sound and one an empty Opus track. The game's window for them has sound output off, so the sound is dropped.
+- The game's catalog names the bundle for everybody. Adding the extras later therefore changes nothing else: one new file and the note.
+- Collectables (`SupporterCollectableHider`, 14 in level files 1, 4, 5, 8, 9, 10) are removed at the start of a level for non-owners.
+- A full-screen video can only be left by key. Our MENU button appears there and goes one step back; everywhere else a tap beside the video closes it.
 
 ## What the DLLs need (tools/refs, 2026-12-26)
 - Load list in dependency order: `tools/hot-assemblies.txt` (42). Everything else is stock Unity or .NET and is compiled into the app.

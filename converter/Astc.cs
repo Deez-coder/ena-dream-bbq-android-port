@@ -14,6 +14,7 @@ static class Astc
     
     // Our own build (tools/setup/phone-libs.sh) on the phone, next to the program, or when ASTCENC names it; otherwise the Unity editor's. They number the "decompress only" flag differently.
     static readonly string s_Own = OperatingSystem.IsWindows() ? Environment.GetEnvironmentVariable("ASTCENC") : Path.Combine(AppContext.BaseDirectory, "libastcenc.so"); static readonly uint s_DecompressOnly = s_Own != null ? 1u << 4 : 1u << 1;
+    public static bool Light;      // smaller, a little softer: for pictures that are all in memory at once (the Supporter Edition's)
     public static float Quality = 60;      // 60 medium, 10 fast, 0 fastest
     static Astc() => NativeLibrary.SetDllImportResolver(typeof(Astc).Assembly, (n, a, p) => n == Lib ? NativeLibrary.Load(s_Own ?? "C:/Program Files/Unity/Hub/Editor/2021.3.45f2/Editor/Data/Tools/astcenc-avx2.dll") : IntPtr.Zero);
     public static void Ready() { }      // 
@@ -96,7 +97,7 @@ static class Astc
     public static long Need(int format, int w, int h) => (long)w * h * (format is 28 ? 2 : format is 29 ? 5 : format is 3 or 4 ? 11 : 3) / 2 + (long)w * Math.Min(h, Strip) * 9;
     public static Result Best(string name, byte[] raw, int format, int w, int h, int mips, int faces, bool srgb, bool normal, string cache)
     {
-        var key = Convert.ToHexString(Hash.Sha256(raw))[..32]; var file = Path.Combine(cache, $"{key}-{w}x{h}-{mips}-{faces}-{(srgb ? 1 : 0)}{(normal ? 1 : 0)}-v1{(Quality == 60 ? "" : "-q" + (int)Quality)}");
+        var key = Convert.ToHexString(Hash.Sha256(raw))[..32]; var file = Path.Combine(cache, $"{key}-{w}x{h}-{mips}-{faces}-{(srgb ? 1 : 0)}{(normal ? 1 : 0)}-v1{(Light ? "l" : "")}{(Quality == 60 ? "" : "-q" + (int)Quality)}");
         if (File.Exists(file)) return new Result(file);
         bool small = (long)w * h <= 256 * 256; var exact = new MemoryStream(); int at = 0, block = 0; double db = 0; string part = file + ".part" + Environment.CurrentManagedThreadId;
         using (var o = File.Create(part))
@@ -106,7 +107,7 @@ static class Astc
             {
                 if (small) { var px = new byte[a * b * 4]; rows(0, b, px); if (normal) for (int i = 0; i < px.Length; i += 4) { px[i] = 255; px[i + 2] = 255; } exact.Write(px); }      // at most 256 rows, but Rows gives any number of them
                 if (!first) { Level(rows, a, b, srgb, block, normal, false, o); return; }
-                foreach (var (size, need) in normal ? new[] { (5, 38.0), (4, 0.0) } : new[] { (6, 42.0), (5, 40.0), (4, 0.0) }) { o.SetLength(12); o.Position = 12; db = Level(rows, a, b, srgb, size, normal, true, o); block = size; if (db >= need) break; }
+                foreach (var (size, need) in normal ? new[] { (5, 38.0), (4, 0.0) } : Light ? new[] { (6, 36.0), (5, 34.0), (4, 0.0) } : new[] { (6, 42.0), (5, 40.0), (4, 0.0) }) { o.SetLength(12); o.Position = 12; db = Level(rows, a, b, srgb, size, normal, true, o); block = size; if (db >= need) break; }
             }
             if (format is 28 or 29)
             {

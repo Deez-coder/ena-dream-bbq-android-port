@@ -31,6 +31,8 @@ final class GameFolder {
 
     private GameFolder(Context c, Uri tree, String id) { this.c = c; this.tree = tree; this.id = id; }
 
+    static GameFolder at(Context c, Uri tree, String id) { return new GameFolder(c, tree, id); }
+
     /* The folder chosen before, if this app may still read it; null if none. Only looks at what was remembered: quick. */
     static GameFolder saved(Context c, Ini ini) {
         String t = ini.get("tree", ""), id = ini.get("folder", "");

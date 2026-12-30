@@ -49,7 +49,8 @@ namespace EnaPort
 
         // ---- set by GameStart once the game's code is there ----
         public static Func<bool> Talking = () => false, Cutscene = () => false, Overlay = () => false, CanSkip = () => false, Skipping = () => false, Running = () => false, RunStays = () => false;      // RunStays: one press starts running, the next one stops it (the game's option, on by default)
-        public static Func<bool> InBag = () => false;
+        public static Func<bool> InBag = () => false, Trapped = () => false;      // Trapped: a full-screen video of the Supporter Edition, which the game leaves by key only; a tap just pauses it
+        static bool s_Trapped;
         public static bool Hurry;      // the game wants its interact key pressed again and again
         public static bool Ready;
         public static string Mode => !s_Playing ? "menu" : s_Talk ? "talk" : "walk";
@@ -155,7 +156,7 @@ namespace EnaPort
         static HashSet<int> s_Now = new HashSet<int>(), s_Before = new HashSet<int>(); static readonly Dictionary<int, int> s_Owner = new Dictionary<int, int>(); static readonly Dictionary<int, When> s_OwnerMode = new Dictionary<int, When>();
         static bool s_Run, s_Far, s_Push; static int s_Frame = -1; static Vector2 s_Stick, s_StickAt, s_Look; static bool s_Playing, s_Talk, s_Window, s_MaySkip, s_Controller, s_Told; static When s_Mode;
         // While talking there is no pause menu, only the skip window, and only where the game allows skipping.
-        static bool Shown(Key k, When mode) => (k.When & mode) != 0 && (mode != When.Walk || (k.Action >= Digit ? s_Calling : k.Action == Phone ? s_MayCall : !s_Calling || k.Action == Pause)) && (mode != When.Talk || (k.Action == Interact ? Hurry : k.Action == Skip ? s_MaySkip : s_Window));
+        static bool Shown(Key k, When mode) => mode == 0 && s_Trapped && k.Action == Pause || (k.When & mode) != 0 && (mode != When.Walk || (k.Action >= Digit ? s_Calling : k.Action == Phone ? s_MayCall : !s_Calling || k.Action == Pause)) && (mode != When.Talk || (k.Action == Interact ? Hurry : k.Action == Skip ? s_MaySkip : s_Window));
         static float Unit => Screen.height / 1080f;
         static Vector2 Centre(Key k)      // never off the screen, whatever screen the places were chosen on
         {
@@ -169,6 +170,7 @@ namespace EnaPort
             bool window = s_Window = Overlay(); s_Talk = (Talking() || Cutscene()) && (window || s_Lock == CursorLockMode.Locked); s_Playing = s_Talk || s_Lock == CursorLockMode.Locked; var mode = s_Talk ? When.Talk : s_Playing ? When.Walk : window ? When.Menu : 0;
             s_Run = mode == When.Walk && Running(); if (mode != When.Walk) s_MayCall = false; else if (Time.frameCount % 10 == 0) s_MayCall = CanCall(); s_Calling &= s_MayCall; s_MaySkip = mode == When.Talk && (window ? Skipping() : CanSkip());
             if (mode != s_Mode) { s_Mode = mode; Diary.Mode(mode == 0 ? "choosing" : mode.ToString().ToLowerInvariant()); foreach (var f in s_Fingers) if (s_Owner.ContainsKey(f.Id)) s_Owner[f.Id] = OnNothing; }      // a finger from before must not press something new
+            if (mode != 0) s_Trapped = false; else if (Time.frameCount % 10 == 0) s_Trapped = Trapped();
             Input.simulateMouseWithTouches = !s_Playing;      // else the stick would also be the left mouse button
             if (Locked) Alone(mode, window); bool stick = false;
             foreach (var f in s_Fingers)
@@ -193,6 +195,7 @@ namespace EnaPort
                 else if (o == OnTap) { s_Now.Add(Interact); if (mode == When.Talk && !window) s_Now.Add(Submit); if (mode == 0) s_Now.Add(Jump); }      // cutscenes and some windows wait for the interact key; "press any key" on the title takes jump, but not interact (submit would also press the chosen menu line)
                 else if (o == Skip) s_Now.Add(window ? Skip : Pause);      // the game skips in two steps: the pause key opens its skip window, then the skip key is held
                 else if (o == Pause && mode == When.Menu) { if (f.Down && InBag()) s_BagClose = Time.realtimeSinceStartup + 4; s_Now.Add(Cancel); s_Now.Add(Pause); }      // one step back in a menu, or out of it
+                else if (o == Pause && mode == 0) s_Now.Add(Cancel);
                 else if (o >= 0) s_Now.Add(o);
                 // Dragging turns the view, also from a button: aim while using, zooming or jumping. On the tool button it moves the wheel's pointer.
                 if (mode == When.Walk && o != OnStick && o != OnNothing && !f.Down) s_Look += f.Delta / Unit * (o == Wheel ? WheelSpeed : LookSpeed * s_LookSpeed);

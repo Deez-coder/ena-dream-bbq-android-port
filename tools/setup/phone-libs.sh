@@ -9,5 +9,5 @@ export PATH="$N:$PATH"; mkdir -p "$L" "$(dirname "$A")"; rm -rf "${K:?}"; mkdir 
 for p in Phone PhoneStage; do dotnet publish -c Release -v q "$P/converter/$p" 2>&1 | grep -E " error |rror :" && exit 1; done
 bash "$P/tools/hide/build.sh" || exit 1      # what hides what (tools/hide/hide.cpp)
 O=bin/Release/net8.0/linux-bionic-arm64/publish; cp "$P/converter/Phone/$O/ena-convert" "$L/libenaconvert.so" && cp "$P/converter/PhoneStage/$O/ena-stage" "$L/libenastage.so" && cp "$A" "$L/" || exit 1
-cp "$R/unity-win/Library/ScriptAssemblies/EnaPort.Boot.dll" "$K/ours/" && tr -d '\r' < "$P/tools/hot-assemblies.txt" > "$K/hot-assemblies.txt" && cp "$R"/work/kit/{classdata.tpk,shaders,shaders.txt} "$R"/work/kit/template-* "$K/" || exit 1
+cp "$R/unity-win/Library/ScriptAssemblies/EnaPort.Boot.dll" "$K/ours/" && tr -d '\r' < "$P/tools/hot-assemblies.txt" > "$K/hot-assemblies.txt" && tr -d '\r' < "$P/tools/setup/supporter-files.txt" > "$K/supporter-files.txt" && cp "$R"/work/kit/{classdata.tpk,shaders,shaders.txt} "$R"/work/kit/template-* "$K/" || exit 1
 ls -la "$L" | awk 'NR>3 && $9 !~ /meta/ {print $5,$9}'; du -sh "$K"

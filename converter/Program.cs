@@ -14,6 +14,7 @@
 // --tidy = delete each picture from the cache and each video once it is stored. Lines "progress <done> <of>" and "finished" are for the app.
 // --videos <folder>: <clip name>.mp4 or .split.mp4 (H.264, tools/videos.sh) in there takes the place of that VP8 video, so the phone's video chip decodes it
 // <levels>: level6,level10. <kit>: shaders, shaders.txt, template-data, template-<scene> (tools/kit.sh)
+//   ena-convert supporter <data> <classdata.tpk> <out bundle> --astc <cache> --videos <folder> [--webm <folder>] [--memory <MB>] [--pc]      the Supporter Edition's extras (Bundle.cs); the app only calls it for players who have its bonus files
 // --view leaves script components out. For checks in a Windows player: --windows keeps the PC shaders, --pc uses ours (with a kit built for Windows).
 using System.Text; using AssetsTools.NET; using AssetsTools.NET.Extra;
 const string App = "2021.3.45f2";
@@ -23,6 +24,7 @@ if (args[0] == "walls") { Walls.Run(args[1], args[2], args[3]); return; }
 string mode = args[0], data = args[1]; if (Opt("--ask") is { } asked) Source.Ask(asked); else Source.Folder(data); bool resume = args.Contains("--resume"), tidy = args.Contains("--tidy");
 if (Opt("--quality") is { } ql) Astc.Quality = int.Parse(ql); int cores = Opt("--jobs") is { } jn ? int.Parse(jn) : Math.Max(2, Environment.ProcessorCount / 2);
 Astc.Ready(); bool windows = args.Contains("--windows"), view = args.Contains("--view");
+if (mode == "supporter") { Supporter.Run(data, args[2], args[3], Opt("--astc")!, Opt("--videos")!, Opt("--webm"), cores, (Opt("--memory") is { } sm ? long.Parse(sm) : 2000) << 20, args.Contains("--pc")); return; }
 var am = new AssetsManager { UseTemplateFieldCache = true, UseMonoTemplateFieldCache = true }; am.LoadClassPackage(args[2]); am.MonoTempGenerator = new MonoCecilTempGenerator(Path.Combine(data, "Managed"));
 
 var open = new Dictionary<string, Src>();
@@ -129,7 +131,7 @@ if (mode == "shaders")
         foreach (var mk in g) { var ms = Open(mk.f); var m = Read(ms, ms.ById[mk.id]); var sp = m["m_SavedProperties"]; w.WriteLine($"material {mk.f}:{mk.id} '{m["m_Name"].AsString}' queue {m["m_CustomRenderQueue"].AsInt} keywords {string.Join(" ", m["m_ValidKeywords"]["Array"].Children.Select(c => c.AsString))}"); foreach (var e in sp["m_Floats"]["Array"].Children) w.Write($" {e["first"].AsString}={e["second"].AsString}"); foreach (var e in sp["m_Colors"]["Array"].Children) w.Write($" {e["first"].AsString}=({string.Join(",", e["second"].Children.Select(c => c.AsString))})"); w.WriteLine(); foreach (var e in sp["m_TexEnvs"]["Array"].Children) if (e["second"]["m_Texture"]["m_PathID"].AsLong != 0) w.WriteLine($"  tex {e["first"].AsString} {e["second"]["m_Texture"]["m_PathID"].AsLong} scale {e["second"]["m_Scale"]["x"].AsString},{e["second"]["m_Scale"]["y"].AsString}"); }
         // the programs: LZ4 parts, each with a table of (offset, length, segment)
         var blob = b["compressedBlob"]["Array"].AsByteArray; uint At(string n) => b[n]["Array"].Children[0]["Array"].Children[0].AsUInt; var parts = b["offsets"]["Array"].Children[0]["Array"].Children.Select((c, i) => (o: c.AsUInt, c: b["compressedLengths"]["Array"].Children[0]["Array"].Children[i].AsUInt, d: b["decompressedLengths"]["Array"].Children[0]["Array"].Children[i].AsUInt)).ToList(); int seg = 0;
-        foreach (var (o, c, d) in parts) File.WriteAllBytes(Path.Combine(dir, $"seg{seg++}.bin"), Lz4(blob.AsSpan((int)o, (int)c), (int)d));
+        foreach (var (o, c, d) in parts) File.WriteAllBytes(Path.Combine(dir, $"seg{seg++}.bin"), Bundle.Lz4(blob.AsSpan((int)o, (int)c), (int)d));
         Console.WriteLine($"{nm}: {parts.Count} parts, {g.Count()} materials");
     }
     return;
@@ -422,16 +424,6 @@ void ProjectSettings(string file)
     void Line(string asset, string p, AssetTypeValueField v) => w.WriteLine($"{asset}\t{p}\t{(v.Value.ValueType is AssetValueType.Float or AssetValueType.Double ? v.AsDouble.ToString("R", System.Globalization.CultureInfo.InvariantCulture) : v.AsString)}");
 }
 string Tags(AssetTypeValueField t) => string.Join(" ", t["tags"]["Array"].Children.Select(c => c["first"].AsString + "=" + c["second"].AsString));
-static byte[] Lz4(ReadOnlySpan<byte> s, int size)
-{
-    var o = new byte[size]; int i = 0, p = 0;
-    while (i < s.Length)
-    {
-        int t = s[i++], n = t >> 4; if (n == 15) { int x; do { x = s[i++]; n += x; } while (x == 255); } s.Slice(i, n).CopyTo(o.AsSpan(p)); i += n; p += n; if (i >= s.Length) break;
-        int back = s[i] | s[i + 1] << 8; i += 2; n = t & 15; if (n == 15) { int x; do { x = s[i++]; n += x; } while (x == 255); } n += 4; for (int k = 0; k < n; k++, p++) o[p] = o[p - back];
-    }
-    if (p != size) throw new Exception($"LZ4: {p} of {size}"); return o;
-}
 static AssetsFileExternal External(string url) => new() { VirtualAssetPathName = "", Guid = default, Type = AssetsFileExternalType.Normal, PathName = url, OriginalPathName = url };
 class Src(string name, AssetsFileInstance i, Dictionary<long, AssetFileInfo> byId, string[] needs) { public string[] Needs = needs;      // the files it refers to, as the game names them (packing changes the list itself)
     public string Name = name; public AssetsFileInstance I = i; public Dictionary<long, AssetFileInfo> ById = byId; }

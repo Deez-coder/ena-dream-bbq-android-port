@@ -49,7 +49,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 public class InstallService extends Service {
-    static final String AGAIN = "again", DELETE = "delete", CODE = "code", STOP = "stop", CHANNEL = "install";
+    static final String AGAIN = "again", DELETE = "delete", CODE = "code", EXTRAS = "extras", STOP = "stop", CHANNEL = "install";
     static final String LEVELS = "level1,level2,level3,level4,level5,level6,level7,level8,level9,level10,level11";
     static final String FORMAT = "1";      /* one higher when the converted files change so that players have to set up again */
 
@@ -58,6 +58,8 @@ public class InstallService extends Service {
     static volatile int done, total;
     static volatile String step = "";
     static volatile String error;          /* why the last run ended badly, or null */
+    static volatile boolean adding;        /* the Supporter Edition, for a game that is set up already */
+    static volatile String extrasError;    /* the same for the Supporter Edition: the game itself is fine then */
 
     private volatile Process process;
     private volatile boolean stopping;
@@ -87,26 +89,28 @@ public class InstallService extends Service {
         notes().createNotificationChannel(new NotificationChannel(CHANNEL, "Game setup", NotificationManager.IMPORTANCE_LOW));
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(1, notification());
-        boolean again = i.getBooleanExtra(AGAIN, false), code = i.getBooleanExtra(CODE, false), delete = i.getBooleanExtra(DELETE, false);
+        boolean again = i.getBooleanExtra(AGAIN, false), code = i.getBooleanExtra(CODE, false), delete = i.getBooleanExtra(DELETE, false), extras = i.getBooleanExtra(EXTRAS, false);
+        adding = extras; if (!code) extrasError = null;
         new Thread(() -> {
             PowerManager.WakeLock wake = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "enaport:install");
             wake.acquire(5 * 60 * 60 * 1000L);
             String bad;
             long t0 = System.currentTimeMillis();
-            Notes.begin(this, code ? "the code after an update" : again ? "set-up from the start" : unfinished(this) ? "set-up carries on" : "set-up");
+            Notes.begin(this, extras ? "adding the Supporter Edition" : code ? "the code after an update" : again ? "set-up from the start" : unfinished(this) ? "set-up carries on" : "set-up");
             Notes.i("deleting the originals as it goes: " + delete);
             Thread watch = new Thread(() -> {      /* once a minute: how far, room, memory, heat */
                 try { while (true) { Thread.sleep(60000); Notes.i(status() + "; " + Notes.state(this) + Notes.memory(process)); } } catch (InterruptedException ignored) { }
             }, "watch");
             watch.start();
-            try { bad = code ? updateCode() : convert(again, delete); } catch (Exception e) { Notes.e("setup", e); bad = e.getMessage() != null ? e.getMessage() : e.toString(); }
+            try { bad = extras ? addExtras() : code ? updateCode() : convert(again, delete); } catch (Exception e) { Notes.e("setup", e); bad = e.getMessage() != null ? e.getMessage() : e.toString(); }
             wake.release();
             watch.interrupt();
             if (stopping) bad = null;
             Notes.i("ended after " + (System.currentTimeMillis() - t0) / 1000 + " s: " + (stopping ? "stopped" : bad == null ? "ready" : bad) + "; " + Notes.state(this));
-            error = bad; running = false;
+            if (extras) extrasError = bad; else error = bad;
+            running = adding = false;
             stopForeground(STOP_FOREGROUND_REMOVE);
-            if (!stopping && !code) notes().notify(2, base(bad == null ? "The game is ready to play" : "The game setup stopped").setAutoCancel(true).build());
+            if (!stopping && !code) notes().notify(2, base(extras ? bad == null ? "The Supporter Edition is ready" : "The Supporter Edition wasn't added" : bad == null ? "The game is ready to play" : "The game setup stopped").setAutoCancel(true).build());
             stopSelf();
         }, "install").start();
         return START_NOT_STICKY;
@@ -179,10 +183,12 @@ public class InstallService extends Service {
 
         File work = work(), videos = new File(work, "videos"), cache = new File(work, "cache"), play = new File(root(this), "play");
         File kit = unpackKit();
-        if (again) { KitActivity.deleteTree(play); KitActivity.deleteTree(videos); KitActivity.deleteTree(cache); KitActivity.deleteTree(originals(this)); }
+        Extras x = Extras.saved(this, new Ini(new File(root(this), "config/install.ini")));
+        if (again) { keepExtras(play, x == null || !x.both()); KitActivity.deleteTree(play); KitActivity.deleteTree(videos); KitActivity.deleteTree(cache); KitActivity.deleteTree(originals(this)); }
         marker(this).delete();
         for (File f : new File[]{videos, cache, play, originals(this)}) if (!f.isDirectory() && !f.mkdirs()) return "no room for " + f.getName();
         write(begun(this), FORMAT + "\n");
+        restoreExtras(play);
 
         /* The game's code: small, prepared first, so that a version we can't handle shows at once. */
         for (Map.Entry<String, GameFolder.Entry> k : from.list(top.get("Managed").id).entrySet()) {
@@ -224,10 +230,7 @@ public class InstallService extends Service {
         }
 
         step = "Levels and pictures"; done = total = 0;
-        ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
-        ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
-        long gb = m.totalMem >> 30;
-        int cores = Runtime.getRuntime().availableProcessors(), jobs = Math.max(1, Math.min(cores - 1, gb < 5 ? 3 : gb < 7 ? 4 : 7)), memory = gb < 5 ? 200 : gb < 7 ? 300 : 500;
+        int jobs = effort()[0], memory = effort()[1];
         List<String> pack = cmd("libenaconvert.so", "pack", data, tpk, LEVELS, kit, play, "--astc", cache, "--videos", videos, "--quality", "10", "--jobs", jobs, "--memory", memory, "--tidy", "--resume", "--ask", names);
         if (delete) pack.add("--gone");
         bad = finish(run(pack, from, files, null, delete));
@@ -236,9 +239,103 @@ public class InstallService extends Service {
         if (stopping) return null;
         write(marker(this), FORMAT + "\n");
         begun(this).delete();
+        /* The Supporter Edition last: if something is wrong with it, the game is ready all the same, and nothing more is deleted. */
+        if (x != null && x.both() && !Extras.added(this)) {
+            extrasError = extras(kit, x);
+            if (extrasError != null) Notes.w("Supporter Edition: " + extrasError, null);
+            if (extrasError != null || stopping) return null;
+        }
         KitActivity.deleteTree(work);
         if (delete) try { step = "Deleting the game files"; done = total = 0; from.delete(from.id); } catch (Exception e) { Notes.w("deleting the rest", e); }      /* the launcher then offers it once more */
         return null;
+    }
+
+    /* How many pictures at once, and how much memory for them (MB). */
+    private int[] effort() {
+        ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+        ((ActivityManager) getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(m);
+        long gb = m.totalMem >> 30;
+        return new int[]{Math.max(1, Math.min(Runtime.getRuntime().availableProcessors() - 1, gb < 5 ? 3 : gb < 7 ? 4 : 7)), gb < 5 ? 200 : gb < 7 ? 300 : 500};
+    }
+
+    /* Setting up again empties `play`. The extras stay unless they are about to be converted again too. */
+    private File kept() { return new File(root(this), "supporter-kept"); }
+    private void keepExtras(File play, boolean keep) {
+        if (!Extras.added(this)) return;
+        if (!keep) { Extras.note(this).delete(); return; }
+        File[] all = new File(play, "aa/" + Extras.BUNDLE).listFiles((d, n) -> n.startsWith("supportercontent") && n.endsWith(".bundle"));
+        if (all != null) for (File f : all) { kept().mkdirs(); if (!f.renameTo(new File(kept(), f.getName()))) Notes.w("keeping " + f.getName() + " failed", null); }
+    }
+    private void restoreExtras(File play) {
+        File[] all = kept().listFiles();
+        if (all == null) return;
+        File to = new File(play, "aa/" + Extras.BUNDLE);
+        to.mkdirs();
+        for (File f : all) if (!f.renameTo(new File(to, f.getName()))) Notes.w("bringing back " + f.getName() + " failed", null);
+        kept().delete();
+    }
+
+    /* For a game that is set up already. */
+    private String addExtras() throws Exception {
+        if (!installed(this)) return "set up the game first";
+        Extras x = Extras.saved(this, new Ini(new File(root(this), "config/install.ini")));
+        if (x == null || !x.both()) return "its files can't be found any more: choose the folder again";
+        String bad = extras(unpackKit(), x);
+        if (bad == null && !stopping) KitActivity.deleteTree(work());
+        return bad;
+    }
+
+    /* Checks the bonus files only owners have, converts the videos and pictures, then leaves the note that unlocks them in the game. */
+    private String extras(File kit, Extras x) throws Exception {
+        File play = new File(root(this), "play"), videos = new File(work(), "extras"), cache = new File(work(), "extras-pictures"), to = new File(play, "aa/" + Extras.BUNDLE + "/" + x.bundleName);
+        Extras.note(this).delete();
+        step = "Checking the bonus files"; done = 0;
+        long all = 0;
+        Map<String, Long> sizes = new HashMap<>();
+        for (Map.Entry<String, GameFolder.Entry> e : x.bonus.entrySet()) { sizes.put(e.getKey(), e.getValue().size); all += e.getValue().size; }
+        total = (int) (all >> 10);
+        long[] read = {0};
+        List<String> wrong = Bonus.missing(java.nio.file.Files.readAllLines(new File(kit, "supporter-files.txt").toPath()), sizes,
+                n -> new ParcelFileDescriptor.AutoCloseInputStream(x.folder.open(x.bonus.get(n))), n -> { read[0] += n; done = (int) (read[0] >> 10); show(); return !stopping; });
+        if (stopping) return null;
+        Notes.i("bonus files: " + x.bonus.size() + " there, " + wrong.size() + " missing or changed" + (wrong.isEmpty() ? "" : ", for example " + wrong.get(0)));
+        if (!wrong.isEmpty()) return (wrong.size() == 1 ? "a bonus file is" : wrong.size() + " bonus files are") + " missing or changed (" + wrong.get(0) + "). Copy the whole SupporterEdition folder from your PC again";
+        if (!new String(java.nio.file.Files.readAllBytes(new File(play, "aa/catalog.json").toPath()), "UTF-8").contains(x.bundleName)) return "it belongs to another version of the game than the one set up here";
+
+        if (!videos.isDirectory() && !videos.mkdirs()) return "no room for the videos";
+        long have = 0;
+        for (File f : videos.listFiles()) if (f.getName().endsWith(".mp4")) have += f.length(); else f.delete();      /* stopped halfway */
+        long need = Math.max(EXTRAS_ROOM / 2, EXTRAS_ROOM - have), free = root(this).getUsableSpace();
+        if (free < need) return String.format(Locale.getDefault(), "it needs about %.1f GB free, there are %.1f", need / 1073741824.0, free / 1073741824.0);
+
+        step = "Supporter videos and pictures"; done = total = 0;
+        String name = "StreamingAssets/aa/" + Extras.BUNDLE + "/" + x.bundleName;
+        File names = new File(work(), "extras.txt");
+        write(names, x.bundle.size + " " + name + "\n");
+        Map<String, GameFolder.Entry> files = new HashMap<>();
+        files.put(name.toLowerCase(Locale.ROOT), x.bundle);
+        String bad = finish(run(cmd("libenaconvert.so", "supporter", originals(this).getParentFile(), new File(kit, "classdata.tpk"), to, "--astc", cache, "--videos", videos, "--quality", "10", "--jobs", effort()[0], "--memory", effort()[1], "--ask", names), x.folder, files, new Lines() {
+            @Override public void take(String line) { }
+            @Override public boolean clip(String n) { return film(videos, n); }
+        }, false));
+        if (stopping) return null;
+        if (bad != null) return bad;
+        write(Extras.note(this), "1\n");
+        KitActivity.deleteTree(videos); KitActivity.deleteTree(cache);
+        return null;
+    }
+    static final long EXTRAS_ROOM = 1600L << 20;      /* the converted videos and the bundle made from them, for a moment both */
+
+    /* One video, which the converter has put there as <name>.webm. If this phone can't convert it, it stays as it is: it plays, slowly. */
+    private boolean film(File dir, String name) {
+        File f = new File(dir, name + ".webm");
+        long t0 = System.currentTimeMillis();
+        try (FileInputStream in = new FileInputStream(f)) {
+            int n = VideoConverter.convert(in.getChannel(), 0, f.length(), dir, name, (pictures, of) -> !stopping, true);
+            Notes.i("video " + name + ": " + n + " pictures in " + (System.currentTimeMillis() - t0) + " ms");
+            return true;
+        } catch (VideoConverter.Stopped e) { return false; }
+        catch (Exception e) { Notes.w("video " + name + " stays as it is", e); return false; }
     }
 
     /* A converter that ends without the word "finished" did not finish, whatever its exit code. */
@@ -315,7 +412,7 @@ public class InstallService extends Service {
         return l;
     }
 
-    private interface Lines { void take(String line); }
+    private interface Lines { void take(String line); default boolean clip(String name) { return false; } }
 
     /* Runs a converter, answers what it asks and reads its progress. Returns what went wrong, or null. */
     private String run(List<String> command, GameFolder from, Map<String, GameFolder.Entry> files, Lines lines, boolean delete) throws Exception {
@@ -351,6 +448,11 @@ public class InstallService extends Service {
                     } catch (Exception e) { Notes.w("reading " + name, e); }
                     b.putInt(0, got);
                     to.write(b.array(), 0, got < 0 ? 4 : 4 + n);
+                    to.flush();
+                    continue;
+                }
+                if (line.startsWith("clip ")) {
+                    to.write(ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(lines != null && lines.clip(line.substring(5)) ? 1 : 0).array());
                     to.flush();
                     continue;
                 }
@@ -405,6 +507,6 @@ public class InstallService extends Service {
     private synchronized void show() { long now = System.currentTimeMillis(); if (now - shown > 1000) { shown = now; notes().notify(1, notification()); } }
     private Notification notification() {
         int d = done, t = total;
-        return base("Setting up the game").setOngoing(true).setOnlyAlertOnce(true).setProgress(t, d, t == 0).setContentText(status()).build();
+        return base(adding ? "Adding the Supporter Edition" : "Setting up the game").setOngoing(true).setOnlyAlertOnce(true).setProgress(t, d, t == 0).setContentText(status()).build();
     }
 }
