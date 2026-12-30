@@ -26,6 +26,7 @@ Target: Steam app 2134320, depot 2134322, build 18336138, game version `v1.1.0-f
 | `converter` | Turns the game's files into Android ones, on the phone or a PC |
 | `tools/stage` | Adjusts the player's own copy of the game's scripts for Android |
 | `tools/hide` | Works out what is hidden behind walls (C++) |
+| `tools/thin` | Makes simpler versions of heavy models, shown far away (C++) |
 | `tools` | Build, signing, test and measuring scripts |
 
 ## Building

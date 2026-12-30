@@ -46,12 +46,12 @@ namespace EnaPort
         static void New() { ShowAll(); s_Gather = null; s_Found = null; s_Rounds = 0; hide_clear(); s_Things.Clear(); s_Empty.Clear(); s_Moving.Clear(); s_Walls.Clear(); s_Owners.Clear(); s_UsedCount = 0; s_Next = s_Layers = 0; s_Eye = null; s_Look.Clear(); float t = Time.realtimeSinceStartup; foreach (var x in new[] { .2f, 3, 12 }) s_Look.Enqueue(t + x); }
 
         static readonly Dictionary<string, uint> s_Names = new Dictionary<string, uint>();
-        static uint Name(string s) { if (s_Names.TryGetValue(s, out var h)) return h; h = 2166136261; foreach (var b in Encoding.UTF8.GetBytes(s)) h = (h ^ b) * 16777619; return s_Names[s] = h; }
+        public static uint Name(string s) { if (s_Names.TryGetValue(s, out var h)) return h; h = 2166136261; foreach (var b in Encoding.UTF8.GetBytes(s)) h = (h ^ b) * 16777619; return s_Names[s] = h; }
         static void M(Matrix4x4 m) { for (int i = 0; i < 16; i++) s_M[i] = m[i]; }
         static float P(Material m, string n, float no) => m.HasProperty(n) ? m.GetFloat(n) : no;
         // stays inside its box, is drawn where it is and only if nothing is in front of it
         static readonly HashSet<string> s_Plain = new HashSet<string> { "EnaPort/Master", "EnaPort/Cel", "EnaPort/Ground", "EnaPort/Triplanar", "EnaPort/ShadowedUnlit", "EnaPort/Dithered", "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Lit", "Universal Render Pipeline/Simple Lit", "EnaPort/Glass", "EnaPort/Mirror", "EnaPort/HdrColor", "EnaPort/GodRay", "EnaPort/Goo", "EnaPort/DepthFog", "EnaPort/Crystal", "EnaPort/Coral", "EnaPort/CensorBar", "EnaPort/Tinted", "EnaPort/Smoke3d", "EnaPort/OutworldSolid", "EnaPort/DoorVfx" };
-        static bool Plain(Material m) => m != null && m.shader != null && (m.shader.name == "EnaPort/Decal" || s_Plain.Contains(m.shader.name) && !Screens.Odd(m));      // a stain ignores what is in front, but only colours what lies inside its box
+        public static bool Plain(Material m) => m != null && m.shader != null && (m.shader.name == "EnaPort/Decal" || s_Plain.Contains(m.shader.name) && !Screens.Odd(m));      // a stain ignores what is in front, but only colours what lies inside its box
         static readonly HashSet<string> s_Walling = new HashSet<string> { "EnaPort/Master", "EnaPort/Ground", "EnaPort/Triplanar", "EnaPort/ShadowedUnlit", "EnaPort/OutworldSolid", "Universal Render Pipeline/Unlit", "Universal Render Pipeline/Lit", "Universal Render Pipeline/Simple Lit" };
         // covers all behind it, seen from its front
         static bool Solid(Material m)
@@ -124,9 +124,9 @@ namespace EnaPort
             }
             if (all > 0) s_Found = $"hiding: {s_Things.Count} things can be hidden, {s_Walls.Count} can stand in front ({surfaces} new surfaces); new {all}, of them {still} would stand still, {other} of other kinds";
         }
-        static Transform staticBatchRoot(this Renderer r) => s_Root?.GetValue(r) as Transform; static readonly System.Reflection.PropertyInfo s_Root = typeof(Renderer).GetProperty("staticBatchRootTransform", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+        public static Transform staticBatchRoot(this Renderer r) => s_Root?.GetValue(r) as Transform; static readonly System.Reflection.PropertyInfo s_Root = typeof(Renderer).GetProperty("staticBatchRootTransform", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
 
-        static void Show(Thing t, bool hidden) { if (t.Goes && t.Hidden != hidden && t.Part != null) { var m = t.Part.main; if (hidden) { t.Was = m.cullingMode; m.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; } else m.cullingMode = t.Was; } t.Hidden = hidden; if (t.R == null) return; if (t.Mode == ShadowCastingMode.Off) t.R.forceRenderingOff = hidden; else t.R.shadowCastingMode = hidden ? ShadowCastingMode.ShadowsOnly : t.Mode; }
+        static void Show(Thing t, bool hidden) { if (t.Goes && t.Hidden != hidden && t.Part != null) { var m = t.Part.main; if (hidden) { t.Was = m.cullingMode; m.cullingMode = ParticleSystemCullingMode.AlwaysSimulate; } else m.cullingMode = t.Was; } t.Hidden = hidden; if (t.R == null) return; Thin.Also(t.R, hidden); if (t.Mode == ShadowCastingMode.Off) t.R.forceRenderingOff = hidden; else t.R.shadowCastingMode = hidden ? ShadowCastingMode.ShadowsOnly : t.Mode; }
         static void ShowAll() { if (!s_On) return; s_On = false; foreach (var t in s_Things) if (t.Hidden) { Show(t, false); hide_box_on(t.Box, t.Alive ? 1 : 0); } }
         static void Alive(Thing t, bool on) { t.Alive = on; if (t.Box >= 0) { if (t.Hidden) Show(t, false); hide_box_on(t.Box, on ? 1 : 0); } if (t.Solids != null) foreach (int s in t.Solids) hide_solid_on(s, on ? 1 : 0); }
         static void Fall(Thing t) { foreach (int s in t.Solids) hide_solid_on(s, 0); t.Solids = null; }      // it moves or is no longer solid: from now on it hides nothing

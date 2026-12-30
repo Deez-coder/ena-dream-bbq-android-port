@@ -16,7 +16,7 @@ static class Astc
     static readonly string s_Own = OperatingSystem.IsWindows() ? Environment.GetEnvironmentVariable("ASTCENC") : Path.Combine(AppContext.BaseDirectory, "libastcenc.so"); static readonly uint s_DecompressOnly = s_Own != null ? 1u << 4 : 1u << 1;
     public static bool Light;      // smaller, a little softer: for pictures that are all in memory at once (the Supporter Edition's)
     public static float Quality = 60;      // 60 medium, 10 fast, 0 fastest
-    static Astc() => NativeLibrary.SetDllImportResolver(typeof(Astc).Assembly, (n, a, p) => n == Lib ? NativeLibrary.Load(s_Own ?? "C:/Program Files/Unity/Hub/Editor/2021.3.45f2/Editor/Data/Tools/astcenc-avx2.dll") : IntPtr.Zero);
+    static Astc() => NativeLibrary.SetDllImportResolver(typeof(Astc).Assembly, (n, a, p) => n == Lib ? NativeLibrary.Load(s_Own ?? "C:/Program Files/Unity/Hub/Editor/2021.3.45f2/Editor/Data/Tools/astcenc-avx2.dll") : Thin.Find(n));
     public static void Ready() { }      // 
     static void Check(int e) { if (e != 0) throw new Exception("astcenc error " + e); }
 

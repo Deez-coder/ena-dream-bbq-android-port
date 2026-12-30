@@ -8,6 +8,7 @@ export PATH="$N:$PATH"; mkdir -p "$L" "$(dirname "$A")"; rm -rf "${K:?}"; mkdir 
 [ -f "$A" ] || (cd "$R/tools/astcenc" && clang++ --target=aarch64-linux-android26 -fPIC -shared -static-libstdc++ -s -std=c++14 -O3 -ffp-contract=fast -fvisibility=hidden -DASTCENC_DYNAMIC_LIBRARY=1 -DASTCENC_NEON=1 -DASTCENC_SVE=0 -DASTCENC_SSE=0 -DASTCENC_AVX=0 -DASTCENC_POPCNT=0 -DASTCENC_F16C=0 $(ls Source/astcenc*.cpp | grep -v astcenccli) -o "$A") || exit 1
 for p in Phone PhoneStage; do dotnet publish -c Release -v q "$P/converter/$p" 2>&1 | grep -E " error |rror :" && exit 1; done
 bash "$P/tools/hide/build.sh" || exit 1      # what hides what (tools/hide/hide.cpp)
+bash "$P/tools/thin/build.sh" || exit 1      # simpler models for far away (tools/thin)
 BOOT="${BOOT_DLL:-$R/unity-win/Library/ScriptAssemblies/EnaPort.Boot.dll}"      # our compiled code, for the names the scripts ask for; it must be as new as its source
 for f in "$P"/unity/Assets/Boot/*.cs; do [ "$f" -nt "$BOOT" ] && { echo "$BOOT is older than $(basename "$f"): compile it first, or set BOOT_DLL"; exit 1; }; done
 O=bin/Release/net8.0/linux-bionic-arm64/publish; cp "$P/converter/Phone/$O/ena-convert" "$L/libenaconvert.so" && cp "$P/converter/PhoneStage/$O/ena-stage" "$L/libenastage.so" && cp "$A" "$L/" || exit 1

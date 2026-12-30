@@ -6,6 +6,7 @@
 //   ena-convert aa       <data> <classdata.tpk> <out dir> [--pc]             the Addressables folder (dialogue, sound banks) for Android; Supporter Edition extras stay out
 //   ena-convert pack     <data> <classdata.tpk> <levels> <kit> <out dir> [--view] [--windows]
 //   ena-convert videos   <data> <classdata.tpk> <levels> [<folder>]         the videos the levels use, one line each: "video <file> <offset> <size> <width> <height> <name>"; <folder>: also written there; --have <out dir>: not those whose bundle is already there
+//   ena-convert thin     <play folder> <classdata.tpk> <out file>            simpler versions of the heaviest models, for far away (Thin.cs)
 //   ena-convert walls    <play folder> <classdata.tpk> <out file>            the big surfaces of the models in finished packs (Walls.cs)
 //   ena-convert shaders  <data> <classdata.tpk> <levels> <private dir>      properties, passes and D3D programs of the levels' shaders. The output is the game's: never publish it
 // --astc <cache folder>: pictures to ASTC, and no second copy in memory. --quality <0 to 100>: the encoder's effort (60; the phone uses less). --jobs <n>: pictures at once; --memory <MB>: what they may use together.
@@ -20,6 +21,7 @@ using System.Text; using AssetsTools.NET; using AssetsTools.NET.Extra;
 const string App = "2021.3.45f2";
 if (Environment.GetEnvironmentVariable("ENA_CHECK") != null) AppDomain.CurrentDomain.AssemblyLoad += (_, e) => { if (e.LoadedAssembly.GetName().Name!.Contains("Cryptography")) { Console.WriteLine("CRYPTOGRAPHY IS USED (Android has none): " + Environment.StackTrace); Environment.Exit(3); } };
 string? Opt(string n) { int i = Array.IndexOf(args, n); return i < 0 ? null : args[i + 1]; }
+if (args[0] == "thin") { Thin.Run(args[1], args[2], args[3]); return; }
 if (args[0] == "walls") { Walls.Run(args[1], args[2], args[3]); return; }
 string mode = args[0], data = args[1]; if (Opt("--ask") is { } asked) Source.Ask(asked); else Source.Folder(data); bool resume = args.Contains("--resume"), tidy = args.Contains("--tidy");
 if (Opt("--quality") is { } ql) Astc.Quality = int.Parse(ql); int cores = Opt("--jobs") is { } jn ? int.Parse(jn) : Math.Max(2, Environment.ProcessorCount / 2);

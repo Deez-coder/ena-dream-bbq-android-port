@@ -130,7 +130,7 @@ public class InstallService extends Service {
         if (!new File(originals(this), "Assembly-CSharp.dll").isFile()) return "the game's code is gone: set up the game again";
         File kit = unpackKit();
         String bad = code(kit);
-        if (bad == null && !stopping) walls(kit);
+        if (bad == null && !stopping) helpers(kit);
         if (bad == null) KitActivity.deleteTree(work());
         return bad;
     }
@@ -154,15 +154,18 @@ public class InstallService extends Service {
         return null;
     }
 
-    /* The big surfaces of the models, from the finished files: with them the game leaves out what stands behind something (Hide.cs). Without this file everything is drawn, so a failure here stops nothing. */
-    private void walls(File kit) {
-        File play = new File(root(this), "play"), made = new File(work(), "walls"), to = new File(play, "walls");
-        try {
-            String bad = finish(run(cmd("libenaconvert.so", "walls", play, new File(kit, "classdata.tpk"), made), null, null, null, false));
-            if (stopping) return;
-            if (bad != null) { Notes.w("walls: " + bad, null); to.delete(); return; }
-            copy(made, to);
-        } catch (Exception e) { Notes.w("walls", e); to.delete(); }
+    /* What helps the game draw less, from the finished files: "walls", the big surfaces of the models, with which it leaves out what stands behind something (Hide.cs), and "thin", simpler versions of the heaviest models for far away (Thin.cs). Without them everything is drawn in full, so a failure here stops nothing. */
+    private void helpers(File kit) {
+        for (String what : new String[]{"walls", "thin"}) {
+            File play = new File(root(this), "play"), made = new File(work(), what), to = new File(play, what);
+            try {
+                String bad = finish(run(cmd("libenaconvert.so", what, play, new File(kit, "classdata.tpk"), made), null, null, null, false));
+                if (stopping) return;
+                if (bad != null) { Notes.w(what + ": " + bad, null); to.delete(); continue; }
+                copy(made, to);
+                made.delete();
+            } catch (Exception e) { Notes.w(what, e); to.delete(); }
+        }
     }
 
     /* Returns what went wrong, or null. */
@@ -235,7 +238,7 @@ public class InstallService extends Service {
         if (delete) pack.add("--gone");
         bad = finish(run(pack, from, files, null, delete));
         if (bad != null || stopping) return bad;
-        walls(kit);
+        helpers(kit);
         if (stopping) return null;
         write(marker(this), FORMAT + "\n");
         begun(this).delete();

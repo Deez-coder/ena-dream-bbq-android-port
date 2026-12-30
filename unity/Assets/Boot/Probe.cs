@@ -34,7 +34,7 @@ namespace EnaPort
             var hid = new System.Collections.Generic.HashSet<Renderer>(Hide.Now()); var all = new System.Collections.Generic.List<(long p, long t, Renderer r, Mesh m)>();
             foreach (var r in UnityEngine.Object.FindObjectsOfType<Renderer>())
             {
-                if (!r.isVisible || !r.enabled || hid.Contains(r)) continue; Mesh m = r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null; if (m == null) continue; long p = 0, tr = 0; int at = r is MeshRenderer q && r.isPartOfStaticBatch ? q.subMeshStartIndex : 0;
+                if (!r.isVisible || !r.enabled || hid.Contains(r) || r.forceRenderingOff || r.renderingLayerMask == 0) continue; Mesh m = r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null; if (m == null) continue; long p = 0, tr = 0; int at = r is MeshRenderer q && r.isPartOfStaticBatch ? q.subMeshStartIndex : 0;
                 int parts = r.isPartOfStaticBatch ? r.sharedMaterials.Length : m.subMeshCount; for (int i = at; i < Math.Min(m.subMeshCount, at + parts); i++) { var d = m.GetSubMesh(i); p += d.vertexCount; tr += d.indexCount / 3; } all.Add((p, tr, r, m));
             }
             log($"heavy: {all.Count} things drawn, {all.Sum(x => x.p) / 1000}k points, {all.Sum(x => x.t) / 1000}k triangles");

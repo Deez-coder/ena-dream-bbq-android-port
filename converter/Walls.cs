@@ -4,7 +4,7 @@ using System.Numerics; using System.Text; using AssetsTools.NET; using AssetsToo
 static class Walls
 {
     public record Part(Vector3[] V, ushort[] I); const int Most = 3000, Fine = 20000;      // triangles of one part
-    static uint Name(string s) { uint h = 2166136261; foreach (byte b in Encoding.UTF8.GetBytes(s)) h = (h ^ b) * 16777619; return h; }
+    public static uint Name(string s) { uint h = 2166136261; foreach (byte b in Encoding.UTF8.GetBytes(s)) h = (h ^ b) * 16777619; return h; }
     static readonly int[] s_Size = { 4, 2, 1, 1, 2, 2, 1, 1, 2, 2, 4, 4 };
     static List<Part>? Make(AssetTypeValueField b, byte[] v)
     {
@@ -25,9 +25,11 @@ static class Walls
         }
         return o;
     }
-    public static void Run(string folder, string tpk, string to)
+    // every model of the finished packs that is wanted, with its points
+    public static int Each(string folder, string tpk, Func<AssetTypeValueField, bool> want, Action<AssetTypeValueField, byte[]> take) => Each(folder, tpk, want, take, out _, out _);
+    static int Each(string folder, string tpk, Func<AssetTypeValueField, bool> want, Action<AssetTypeValueField, byte[]> take, out int models, out int packed)
     {
-        var all = new List<(uint name, uint corners, uint indices, Vector3 half, List<Part> parts)>(); var had = new HashSet<(uint, uint, uint, Vector3)>(); int packs = 0, models = 0, packed = 0;
+        int packs = 0; models = packed = 0;
         foreach (var f in Directory.GetFiles(folder).Order(StringComparer.Ordinal))
         {
             using (var h = File.OpenRead(f)) { var m = new byte[7]; if (h.Read(m) != 7 || Encoding.ASCII.GetString(m) != "UnityFS") continue; }
@@ -37,14 +39,22 @@ static class Walls
                 if ((dirs[i].Flags & 4) == 0) continue; var af = am.LoadAssetsFileFromBundle(bf, i, false); if (am.ClassDatabase == null) am.LoadClassDatabaseFromPackage(af.file.Metadata.UnityVersion);
                 foreach (var a in af.file.AssetInfos.Where(a => a.TypeId == 43))
                 {
-                    var b = am.GetBaseField(af, a); models++; if (b["m_MeshCompression"].AsInt != 0 && b["m_VertexData"]["m_VertexCount"].AsUInt == 0) { packed++; continue; } var data = b["m_VertexData"]["m_DataSize"].AsByteArray; var sd = b["m_StreamData"]; long size = sd["size"].AsUInt;
+                    var b = am.GetBaseField(af, a); models++; if (b["m_MeshCompression"].AsInt != 0 && b["m_VertexData"]["m_VertexCount"].AsUInt == 0) { packed++; continue; } if (!want(b)) continue; var data = b["m_VertexData"]["m_DataSize"].AsByteArray; var sd = b["m_StreamData"]; long size = sd["size"].AsUInt;
                     if (size > 0) { var part = Path.GetFileName(sd["path"].AsString); var d = dirs.FirstOrDefault(x => x.Name.EndsWith(part)); if (d == null) continue; data = new byte[size]; var r = bf.file.DataReader; r.Position = d.Offset + sd["offset"].AsLong; r.BaseStream.ReadExactly(data); }
-                    var parts = Make(b, data); if (parts == null || parts.All(p => p.I.Length == 0)) continue; var e = b["m_LocalAABB"]["m_Extent"]; var half = new Vector3(e["x"].AsFloat, e["y"].AsFloat, e["z"].AsFloat); uint ix = 0; foreach (var sm in b["m_SubMeshes"]["Array"].Children) ix += sm["indexCount"].AsUInt;
-                    uint name = Name(b["m_Name"].AsString), corners = b["m_VertexData"]["m_VertexCount"].AsUInt; if (had.Add((name, corners, ix, half))) all.Add((name, corners, ix, half, parts));
+                    take(b, data);
                 }
             }
             am.UnloadAll(true);
         }
+        return packs;
+    }
+    public static void Run(string folder, string tpk, string to)
+    {
+        var all = new List<(uint name, uint corners, uint indices, Vector3 half, List<Part> parts)>(); var had = new HashSet<(uint, uint, uint, Vector3)>(); int packs = Each(folder, tpk, b => true, (b, data) =>
+        {
+            var parts = Make(b, data); if (parts == null || parts.All(p => p.I.Length == 0)) return; var e = b["m_LocalAABB"]["m_Extent"]; var half = new Vector3(e["x"].AsFloat, e["y"].AsFloat, e["z"].AsFloat); uint ix = 0; foreach (var sm in b["m_SubMeshes"]["Array"].Children) ix += sm["indexCount"].AsUInt;
+            uint name = Name(b["m_Name"].AsString), corners = b["m_VertexData"]["m_VertexCount"].AsUInt; if (had.Add((name, corners, ix, half))) all.Add((name, corners, ix, half, parts));
+        }, out int models, out int packed);
         // 0x31444c53, kinds, points, corners; per kind: name, corners, indices, half box, parts; per part: points, corners, place of its points, place of its corners; then all points and all corners
         using (var w = new BinaryWriter(File.Create(to + ".part")))
         {
