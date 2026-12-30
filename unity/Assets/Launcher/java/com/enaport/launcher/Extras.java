@@ -45,6 +45,15 @@ public final class Extras {
         return x;
     }
 
+    /* The same for the game's folder. Extras chosen on their own before stay chosen if the game's folder has none. */
+    static void pickWithGame(Context c, Uri tree, Ini ini) {
+        if (seen(ini).equals("both") && !in(c, tree).both()) { Extras x = saved(c, ini); if (x != null && x.both()) return; }
+        pick(c, tree, ini);
+    }
+
+    /* Whether the set-up converts them along with the game. The player can switch it off. */
+    static boolean wanted(Ini ini) { return !"off".equals(ini.get("convert_dlc", "on")); }
+
     /* The folder chosen before, looked through again; null if none or if it can't be read. */
     static Extras saved(Context c, Ini ini) {
         String t = ini.get("extras_tree", "");

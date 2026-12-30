@@ -187,7 +187,8 @@ public class InstallService extends Service {
         File work = work(), videos = new File(work, "videos"), cache = new File(work, "cache"), play = new File(root(this), "play");
         File kit = unpackKit();
         Extras x = Extras.saved(this, new Ini(new File(root(this), "config/install.ini")));
-        if (again) { keepExtras(play, x == null || !x.both()); KitActivity.deleteTree(play); KitActivity.deleteTree(videos); KitActivity.deleteTree(cache); KitActivity.deleteTree(originals(this)); }
+        boolean dlc = x != null && x.both() && Extras.wanted(new Ini(new File(root(this), "config/install.ini")));
+        if (again) { keepExtras(play, !dlc); KitActivity.deleteTree(play); KitActivity.deleteTree(videos); KitActivity.deleteTree(cache); KitActivity.deleteTree(originals(this)); }
         marker(this).delete();
         for (File f : new File[]{videos, cache, play, originals(this)}) if (!f.isDirectory() && !f.mkdirs()) return "no room for " + f.getName();
         write(begun(this), FORMAT + "\n");
@@ -243,13 +244,13 @@ public class InstallService extends Service {
         write(marker(this), FORMAT + "\n");
         begun(this).delete();
         /* The Supporter Edition last: if something is wrong with it, the game is ready all the same, and nothing more is deleted. */
-        if (x != null && x.both() && !Extras.added(this)) {
+        if (dlc && !Extras.added(this)) {
             extrasError = extras(kit, x);
             if (extrasError != null) Notes.w("Supporter Edition: " + extrasError, null);
             if (extrasError != null || stopping) return null;
         }
         KitActivity.deleteTree(work);
-        if (delete) try { step = "Deleting the game files"; done = total = 0; from.delete(from.id); } catch (Exception e) { Notes.w("deleting the rest", e); }      /* the launcher then offers it once more */
+        if (delete) try { step = "Deleting the game files"; done = total = 0; from.delete(from.id); } catch (Exception e) { Notes.w("deleting the rest", e); }
         return null;
     }
 

@@ -42,7 +42,7 @@ public class LauncherActivity extends KitActivity {
         card.addView(text("ENA: Dream BBQ", 20, TEXT, true));
         card.addView(space(12));
         card.addView(statusLine("Game", have ? old || code ? "needs an update" : "ready" : busy ? "setting up" : "not set up yet", have && !old && !code ? OK : WARN));
-        if (have && Extras.added(this)) card.addView(statusLine("Supporter Edition", "added", OK));
+        if (have && Extras.added(this)) card.addView(statusLine(DLC, "added", OK));
         if (have && !old) {
             card.addView(space(16));
             /* After an update of the app the game's code has to be prepared again: seconds. */
@@ -55,7 +55,7 @@ public class LauncherActivity extends KitActivity {
         }
         content.addView(card);
         if (!busy) crashCard();
-        if (busy) progressCard(); else if (!have || old) setupCard(); else { if (!code) extrasCard(); leftoversCard(); setupCard(); }
+        if (busy) progressCard(); else if (!have || old) setupCard(); else { if (!code) extrasCard(); setupCard(); }
     }
 
     /* Starts the game, or brings it back. Unity takes its command line from the extra "unity"; it only counts for a fresh start. */
@@ -91,7 +91,7 @@ public class LauncherActivity extends KitActivity {
 
     void progressCard() {
         LinearLayout c = card();
-        c.addView(header(InstallService.adding ? "Adding the Supporter Edition" : "Setting up the game"));
+        c.addView(header(InstallService.adding ? "Converting the DLC" : "Setting up the game"));
         TextView line = text("Preparing…", 15, TEXT, false);
         ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT2));
@@ -156,7 +156,8 @@ public class LauncherActivity extends KitActivity {
         go.setTextSize(18);
         go.setOnClickListener(v -> {
             boolean d = "on".equals(install().get("delete", "off"));
-            String files = !d ? "" : "The game files in " + where + " will be deleted from this phone as they are converted. This can't be undone. Your copy on the PC is not touched.";
+            String files = !d ? "" : "The game files in " + where + " will be deleted from this phone as they are converted. This can't be undone. Your copy on the PC is not touched."
+                    + ("both".equals(Extras.seen(install())) && !Extras.wanted(install()) ? "\n\nThe DLC is switched off. If its files are in that folder, they are deleted too, and you would have to copy them again to add it later." : "");
             if (again || old) confirm("Set up the game again from the start? You can't play until it is done. Close the game first if it is open. Your saves are kept." + (d ? "\n\n" + files : ""), d ? "Delete as it goes" : "Set up again", () -> start(InstallService.AGAIN, d));
             else if (d) confirm(files, "Delete as it goes", () -> start(null, true));
             else start(null, false);
@@ -165,44 +166,59 @@ public class LauncherActivity extends KitActivity {
         content.addView(c);
     }
 
-    /* What the chosen folder has of the Supporter Edition. Most players don't own it: missing is nothing to worry about. Returns whether it will be converted too. */
+    static final String DLC = "Supporter Edition (DLC)", DLC_FILES = "Copy two things from your PC into one folder on this phone: the folder \"SupporterEdition\", and the file that starts with \"supportercontent\" from ENA-4-DreamBBQ_Data/StreamingAssets/aa/StandaloneWindows64. A copy of the whole game folder works too.";
+
+    /* The DLC while setting up. Most players don't own it: missing is nothing to worry about. Returns whether it will be converted too. */
     boolean extrasLines(LinearLayout c) {
-        String seen = Extras.seen(install());
-        if (seen.isEmpty()) return false;
+        Ini ini = install();
+        String seen = Extras.seen(ini);
         boolean both = seen.equals("both"), part = seen.equals("bonus"), added = Extras.added(this);
-        c.addView(statusLine("Supporter Edition", both ? "found" : part ? "not complete" : added ? "added before" : "not found", both || added ? OK : DIM));
-        if (part && !added) c.addView(text("Its bonus files are there, but the file with its videos is missing (supportercontent….bundle, in the game's data folder). The game works without it.", 13, DIM, false));
-        else if (!both && !added) c.addView(text("That's fine: the game doesn't need it. If you own it, copy the folder \"SupporterEdition\" too, it lies beside ENA-4-DreamBBQ_Data, and choose the folder \"ENA Dream BBQ\" again. "
-                + "Or add it later: only the extras are converted then, not the whole game. If the copied files are deleted by then, you have to copy the Supporter Edition's own again.", 13, DIM, false));
-        return both;
+        c.addView(space(8));
+        c.addView(statusLine(DLC, both ? "found" : part ? "not complete" : added ? "added before" : "not found", both || added ? OK : DIM));
+        if (both) {
+            c.addView(toggle(ini, "convert_dlc", "Convert the DLC too", "on", "off", "on", "Its videos, pictures and collectables. You can also add it later, without setting up the whole game again."));
+            return Extras.wanted(ini);
+        }
+        if (added) return false;
+        c.addView(text(part ? "Its bonus files are there, but the file with its videos is missing (supportercontent….bundle, in the game's data folder). The game works without it."
+                : "That's fine: the game doesn't need it. If you own it, choose its files here, or add it later.", 13, DIM, false));
+        c.addView(space(6));
+        c.addView(dlcFolder("I own the DLC: choose its folder…", CARD2), fullWidth(48));
+        return false;
     }
 
-    /* For a game that is set up: the Supporter Edition on its own. */
+    Button dlcFolder(String label, int color) {
+        Button b = button(label, color);
+        b.setOnClickListener(v -> confirm(DLC_FILES + "\n\nThen open that folder and tap \"Use this folder\".", "Choose", () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), REQ_EXTRAS)));
+        return b;
+    }
+    void askConvert() {
+        confirm("Convert the DLC now? Close the game first if it is open. It needs about 1.6 GB free while it works and keeps about 0.7 GB. The game and your saves stay as they are.", "Convert", () -> start(InstallService.EXTRAS, false));
+    }
+
+    /* For a game that is set up: the DLC on its own. */
     void extrasCard() {
         if (Extras.added(this)) return;
         LinearLayout c = card();
-        c.addView(header("Supporter Edition"));
-        c.addView(text("Do you own it on Steam? Then its videos, pictures and collectables can be added. The game stays as it is, and so do your saves.", 13, DIM, false));
+        c.addView(header(DLC));
+        c.addView(text("Do you own it on Steam? Add its videos, pictures and collectables here. The game isn't set up again.", 13, DIM, false));
         if (InstallService.extrasError != null) { c.addView(space(6)); c.addView(warning("It wasn't added: " + InstallService.extrasError)); }
         c.addView(space(8));
         boolean both = Extras.seen(install()).equals("both");
+        c.addView(statusLine("DLC files", both ? "found" : "not chosen", both ? OK : DIM));
+        c.addView(space(8));
         if (both) {
-            Button add = button("Add the Supporter Edition", ACCENT2);
-            add.setOnClickListener(v -> confirm("Add the Supporter Edition now? Close the game first if it is open. It needs about 1.6 GB free while it works and keeps about 0.7 GB.", "Add", () -> start(InstallService.EXTRAS, false)));
+            Button add = button("Convert the DLC", ACCENT2);
+            add.setOnClickListener(v -> askConvert());
             c.addView(add, fullWidth(48));
             c.addView(space(8));
-        } else {
-            c.addView(text("It needs two things from your PC on this phone, in one folder: the folder \"SupporterEdition\", and the file that starts with \"supportercontent\" from ENA-4-DreamBBQ_Data/StreamingAssets/aa/StandaloneWindows64. A copy of the whole game folder works too.", 13, DIM, false));
-            c.addView(space(8));
         }
-        Button pick = button(both ? "Choose another folder…" : "Choose the folder…", CARD2);
-        pick.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION), REQ_EXTRAS));
-        c.addView(pick, fullWidth(48));
+        c.addView(dlcFolder(both ? "Choose another folder…" : "Choose the DLC folder…", both ? CARD2 : ACCENT2), fullWidth(48));
         content.addView(c);
     }
 
     /* The space it needs depends on the switch. */
-    @Override protected void onToggle(Ini ini, String key, boolean on) { if (key.equals("delete") || key.equals("overlay")) content.post(() -> show(tab)); }
+    @Override protected void onToggle(Ini ini, String key, boolean on) { if (key.equals("delete") || key.equals("convert_dlc") || key.equals("overlay")) content.post(() -> show(tab)); }
 
     void start(String how, boolean delete) {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED && !"on".equals(install().get("asked_notifications", "off"))) {
@@ -214,21 +230,6 @@ public class LauncherActivity extends KitActivity {
         i.putExtra(InstallService.DELETE, delete);
         startForegroundService(i);
         content.postDelayed(() -> show(0), 300);
-    }
-
-    /* After setting up: the player's files are not needed any more. */
-    void leftoversCard() {
-        GameFolder src = GameFolder.saved(this, install());
-        if (src == null || !src.exists()) return;
-        LinearLayout c = card();
-        c.addView(header("Original game files"));
-        c.addView(text("The game no longer needs them. You can delete them to free space, or keep them:\n" + src.label(), 13, DIM, false));
-        c.addView(space(8));
-        Button b = button("Delete the original files", CARD2);
-        b.setOnClickListener(v -> confirm("Delete everything in " + src.label() + " from this phone? This can't be undone.", "Delete",
-                () -> background("Deleting…", () -> src.delete(src.id), () -> show(0))));
-        c.addView(b, fullWidth(48));
-        content.addView(c);
     }
 
     /* The game reads the file when it starts and when it comes back to the front (Touch.cs). */
@@ -414,13 +415,15 @@ public class LauncherActivity extends KitActivity {
                 InstallService.extrasError = null;
                 if (x[0] == null || !x[0].both()) toast(x[0] == null || x[0].bonus.isEmpty() ? "The folder SupporterEdition isn't in there" : "The supportercontent file isn't in there");
                 show(0);
+                /* found, and the game is ready for it: nothing left but the question */
+                if (x[0] != null && x[0].both() && !InstallService.running && InstallService.installed(this) && !InstallService.outdated(this) && !InstallService.codeOutdated(this) && !Extras.added(this)) askConvert();
             });
             return;
         }
         if (req != REQ_FOLDER || res != RESULT_OK || result == null || result.getData() == null) return;
         Uri u = result.getData();
         GameFolder[] found = {null};
-        background("Looking for the game…", () -> { found[0] = GameFolder.pick(this, u, install()); if (found[0] != null) Extras.pick(this, u, install()); }, () -> {
+        background("Looking for the game…", () -> { found[0] = GameFolder.pick(this, u, install()); if (found[0] != null) Extras.pickWithGame(this, u, install()); }, () -> {
             if (found[0] == null) toast("The game isn't in that folder");
             show(0);
         });
