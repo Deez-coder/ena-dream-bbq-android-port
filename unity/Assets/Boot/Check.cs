@@ -14,9 +14,9 @@ namespace EnaPort
     // it shows which step costs the most there, and which one spoils the colours. The small pictures lie together in logs/test-<date>.jpg, in the order of the log's lines, left to right, and go into the report. GPL-3.0-or-later.
     public static class Check
     {
-        static string Asked => Path.Combine(Application.persistentDataPath, "config", "picture-test.txt"); public static bool Running; public static float Step = 3;      // seconds per step; "tour <first place> <seconds>" is for quick tests
-        // "tour": by itself through all places (Tour.cs), the usual one; "here": where the player stands, in their own game; "" = not asked for
-        public static string Wanted() { try { if (!File.Exists(Asked)) return ""; var s = File.ReadAllText(Asked).Trim(); File.Delete(Asked); if (s == "here") return s; var w = s.Split(' '); if (w.Length == 3) { Tour.From = int.Parse(w[1]); Step = float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture); } return "tour"; } catch (Exception) { return ""; } }
+        static string Asked => Application.platform == RuntimePlatform.WindowsPlayer ? Path.Combine(GameStart.Dir, "picture-test.txt") : Path.Combine(Application.persistentDataPath, "config", "picture-test.txt"); public static bool Running; public static float Step = 3;      // seconds per step; "tour <first place> <seconds>" is for quick tests
+        // "tour": by itself through all places (Tour.cs), the usual one; "stutter": Stutter.cs; "here": where the player stands, in their own game; "" = not asked for
+        public static string Wanted() { try { if (!File.Exists(Asked)) return ""; var s = File.ReadAllText(Asked).Trim(); File.Delete(Asked); if (s == "here") return s; var w = s.Split(' '); if (w[0] == "stutter") { Tour.Stuttering = true; if (w.Length == 2) Stutter.Seconds = float.Parse(w[1], System.Globalization.CultureInfo.InvariantCulture); return "stutter"; } if (w.Length == 3) { Tour.From = int.Parse(w[1]); Step = float.Parse(w[2], System.Globalization.CultureInfo.InvariantCulture); } return "tour"; } catch (Exception) { return ""; } }
 
         static Text s_Text; static GameObject s_Ui; static Image s_Back;
         public static void Behind(bool black) { if (s_Back != null) s_Back.color = black ? Color.black : Color.clear; }      // black between two places; always there while testing, so that no touch reaches the game's menus

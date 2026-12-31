@@ -25,38 +25,45 @@ namespace EnaPort
             ("Hub", "stall", 2.86f, 3, 60.39f, -14, 105, true), ("Hub", "mist", 1.77f, 3, 55.23f, -12, 85, false), ("USBright", "start", float.NaN, 0, 0, 0, 0, false), ("USBright", "street", -20.5f, 0.2f, -14.5f, -4, 60, false), ("USDark", "start", float.NaN, 0, 0, 0, 0, false),
             ("Core", "start", float.NaN, 0, 0, 0, 0, false), ("PurgeON", "start", float.NaN, 0, 0, 0, 0, false), ("Outworld", "start", float.NaN, 0, 0, 0, 0, false), ("LostVillage", "huts", 1, 0.2f, -60, 0, 0, false), ("RainbowRoad", "start", float.NaN, 0, 0, 0, 0, false), ("Bathroom", "start", float.NaN, 0, 0, 0, 0, false), ("D1Grey", "start", float.NaN, 0, 0, 0, 0, false),
         };
-        public static string First => s_Places[0].scene; public static bool On; public static int From = 1; static bool s_Stop; static float s_Held;
+        public static string First => Stuttering ? Stutter.First : s_Places[0].scene; public static bool On, Stuttering; public static int From = 1; static bool s_Stop; static float s_Held;
         public static void Tick() { if (!On) return; s_Held = Input.touchCount > 0 || Input.GetMouseButton(0) ? s_Held + Time.unscaledDeltaTime : 0; if (s_Held > 3) s_Stop = true; }
-        public static bool Stopped => s_Stop;
+        public static bool Stopped => s_Stop; static string Title => Stuttering ? "Stutter test" : "Picture test"; public static bool Is(string test) => test == "tour" || test == "stutter";
 
         public static void Begin()
         {
-            On = Check.Running = true; Touch.Locked = Touch.Hidden = true; Check.Say("Picture test: starting\nIt runs by itself. Your saves are not used.\nTo stop, hold a finger on the screen."); Check.Behind(true);
+            On = Check.Running = true; Touch.Locked = Touch.Hidden = true; Check.Say(Title + ": starting\nIt runs by itself. Your saves are not used.\nTo stop, hold a finger on the screen."); Check.Behind(true);
         }
         public static IEnumerator Run(Action<string> log)
         {
-            On = Check.Running = true; Touch.Locked = true; Touch.Hidden = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; int n = 0; string at = SceneManager.GetActiveScene().name; string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss"); log($"tour: {s_Places.Length} places, own saves in {Keep.get_persistentDataPath()}");
+            On = Check.Running = true; Touch.Locked = true; Touch.Hidden = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; if (Stuttering) { yield return Stutter.Run(log); yield break; } int n = 0; string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss"); log($"tour: {s_Places.Length} places, own saves in {Keep.get_persistentDataPath()}");
             foreach (var p in s_Places)
             {
                 n++; if (s_Stop) break; if (n < From) continue; Check.Say($"Picture test: place {n} of {s_Places.Length}\nIt runs by itself. Your saves are not used.\nTo stop, hold a finger on the screen."); Check.Behind(true); log($"tour {n}: {p.scene}, {p.name}");
-                at = SceneManager.GetActiveScene().name; if (at != p.scene)      // skipping may have led to another level
-                {
-                    if (!Application.CanStreamedLevelBeLoaded(p.scene)) { log($"tour {n}: {p.scene} is not here"); continue; }
-                    Time.timeScale = 1; AsyncOperation go = SceneManager.LoadSceneAsync(p.scene); while (!go.isDone) yield return null; at = p.scene;
-                }
-                // levels that open with a cutscene or talk: skipped the way a player would, for at most 45 s
-                float t = Time.realtimeSinceStartup, calm = 0; while (calm < 2.5f && Time.realtimeSinceStartup - t < 45 && !s_Stop) { Touch.Skips = Touch.Mode != "walk"; yield return null; calm = Touch.Mode == "walk" && Near() ? calm + Time.unscaledDeltaTime : 0; }
-                Touch.Skips = false; if (s_Stop) break; if (calm < 2.5f) log($"tour {n}: still {Touch.Mode} after 45 s, camera {(Near() ? "with" : "away from")} the player"); if (Camera.main == null) { log($"tour {n}: no camera, left out"); continue; }
+                if (!Application.CanStreamedLevelBeLoaded(p.scene)) { log($"tour {n}: {p.scene} is not here"); continue; } yield return Arrive(log, p.scene, n); if (s_Stop) break; if (Camera.main == null) { log($"tour {n}: no camera, left out"); continue; }
                 if (!float.IsNaN(p.x)) { bool there = false; try { Stand(new Vector3(p.x, p.y, p.z), p.down, p.round); there = true; } catch (Exception e) { log($"tour {n}: can't stand there: {e.Message}"); } if (!there) continue; }
                 yield return new WaitForSecondsRealtime(3); var c = Camera.main; log($"tour {n}: camera at {c.transform.position}, looks {c.transform.eulerAngles}"); Check.Behind(false); yield return Check.Place(log, $"{stamp}-{n:00}-{p.scene}-{p.name}", $"Picture test, place {n} of {s_Places.Length}", p.all);
             }
-            Check.Behind(true); log(s_Stop ? "tour: stopped by the player" : "tour: done"); Check.Say((s_Stop ? "Picture test stopped." : "Picture test finished.") + "\nThe game closes now. Then open \"Help\" in the launcher and share a report.\nYour saves were not touched."); yield return new WaitForSecondsRealtime(s_Stop ? 3 : 7); Leave();
+            yield return End(log, "Picture test");
+        }
+        public static IEnumerator Arrive(Action<string> log, string scene, int n)
+        {
+            Check.Behind(true); if (SceneManager.GetActiveScene().name != scene)      // skipping may have led to another level
+            {
+                if (!Application.CanStreamedLevelBeLoaded(scene)) { log($"tour {n}: {scene} is not here"); yield break; } Time.timeScale = 1; AsyncOperation go = SceneManager.LoadSceneAsync(scene); while (!go.isDone) yield return null;
+            }
+            // levels that open with a cutscene or talk: skipped the way a player would, for at most 45 s
+            float t = Time.realtimeSinceStartup, calm = 0; while (calm < 2.5f && Time.realtimeSinceStartup - t < 45 && !s_Stop) { Touch.Skips = Touch.Mode != "walk"; yield return null; calm = Touch.Mode == "walk" && Near() ? calm + Time.unscaledDeltaTime : 0; }
+            Touch.Skips = false; if (calm < 2.5f && !s_Stop) log($"tour {n}: still {Touch.Mode} after 45 s, camera {(Near() ? "with" : "away from")} the player");
+        }
+        public static IEnumerator End(Action<string> log, string title)
+        {
+            Check.Behind(true); log(s_Stop ? "tour: stopped by the player" : "tour: done"); Check.Say(title + (s_Stop ? " stopped." : " finished.") + "\nThe game closes now. Then open \"Help\" in the launcher and share a report.\nYour saves were not touched."); yield return new WaitForSecondsRealtime(s_Stop ? 3 : 7); Leave();
         }
         static bool Near()      // a cutscene has a camera of its own, also in the moments when nobody talks
         {
             var c = Camera.main; var me = UnityEngine.Object.FindObjectOfType(Type.GetType("JoelG.ENA4.PlayerCore, JoelG.ENA4", true)) as Component; return c != null && me != null && (c.transform.position - me.transform.position).sqrMagnitude < 9;
         }
-        static void Stand(Vector3 at, float down, float round)
+        public static void Stand(Vector3 at, float down, float round)
         {
             var me = UnityEngine.Object.FindObjectOfType(Type.GetType("JoelG.ENA4.PlayerCore, JoelG.ENA4", true)) as Component; var move = me.GetComponent(Type.GetType("JoelG.ENA4.PlayerMover, JoelG.ENA4", true)); move.GetType().GetMethod("Teleport", new[] { typeof(Vector3), typeof(bool), typeof(bool) }).Invoke(move, new object[] { at, false, true });
             var view = me.GetComponentInChildren(Type.GetType("JoelG.ENA4.PlayerViewer, JoelG.ENA4", true)); view.GetType().GetMethod("ImmediatelySetRotation", new[] { typeof(float), typeof(float) }).Invoke(view, new object[] { down, round });

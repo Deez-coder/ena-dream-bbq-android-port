@@ -95,7 +95,7 @@ namespace EnaPort
 
         IEnumerator Start()
         {
-            DontDestroyOnLoad(gameObject); Diary.Start(); string test = Check.Wanted(); Keep.Start(test == "tour"); Supporter.Start(Dir, Log); if (test == "tour") Tour.Begin();      // locked from the first moment, not only once the level is there
+            DontDestroyOnLoad(gameObject); Diary.Start(); string test = Check.Wanted(); Keep.Start(Tour.Is(test)); Supporter.Start(Dir, Log); if (Tour.Is(test)) Tour.Begin();      // locked from the first moment, not only once the level is there
              Application.targetFrameRate = 60; Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None); Application.SetStackTraceLogType(LogType.Warning, StackTraceLogType.None); Speed.Load(); Screen.sleepTimeout = SleepTimeout.NeverSleep; Application.logMessageReceivedThreaded += OnLog;
             bool pc = Application.platform == RuntimePlatform.WindowsPlayer; float t0 = Time.realtimeSinceStartup; var api = new Data();
             Log($"{SystemInfo.graphicsDeviceType}, {SystemInfo.graphicsDeviceName}, {Screen.width}x{Screen.height}, files in {Application.persistentDataPath}");
@@ -134,9 +134,9 @@ namespace EnaPort
             Levels.Read(Path.Combine(Dir, "levels.txt")); Dialogue(); Mark("dialogue asked"); Controls(); Mark("controls");
             foreach (int when in new[] { 4, 2, 3, 1 }) { Run(when); Mark("start-up methods " + when); }
             if (pc && !File.Exists(Path.Combine(Dir, "sound.txt"))) Quiet();
-            Errors(); Videos.Start(Log); Cutscene.Log = Log; SceneManager.LoadScene(test == "tour" && Application.CanStreamedLevelBeLoaded(Tour.First) ? Tour.First : first); yield return null; Mark("first scene, frame 1"); Run(0); Settings(); Mark("start-up methods 0"); for (int i = 0; i < 8; i++) { yield return new WaitForSecondsRealtime(.25f); Mark($"{(i + 1) * .25f} s"); } if (File.Exists(Path.Combine(Dir, "fingers.txt"))) { var lines = File.ReadAllLines(Path.Combine(Dir, "fingers.txt")); Touch.Script(lines); StartCoroutine(Tests(lines)); }
+            Errors(); Videos.Start(Log); Cutscene.Log = Log; SceneManager.LoadScene(Tour.Is(test) && Application.CanStreamedLevelBeLoaded(Tour.First) ? Tour.First : first); yield return null; Mark("first scene, frame 1"); Run(0); Settings(); Mark("start-up methods 0"); for (int i = 0; i < 8; i++) { yield return new WaitForSecondsRealtime(.25f); Mark($"{(i + 1) * .25f} s"); } if (File.Exists(Path.Combine(Dir, "fingers.txt"))) { var lines = File.ReadAllLines(Path.Combine(Dir, "fingers.txt")); Touch.Script(lines); StartCoroutine(Tests(lines)); }
             if (pc || File.Exists(Path.Combine(Dir, "measure.txt"))) { m_Measure = true; StartCoroutine(Commands()); }
-            if (test != "") StartCoroutine(test == "tour" ? Tour.Run(Log) : Check.Run(Log));
+            if (test != "") StartCoroutine(Tour.Is(test) ? Tour.Run(Log) : Check.Run(Log));
             yield return new WaitForSecondsRealtime(4); Steps.Start();
             if (!pc && !File.Exists(Path.Combine(Dir, "measure.txt"))) { while (true) { yield return new WaitForSecondsRealtime(20); Errors(); } }      // played by a person: no pictures, no measuring
             for (int shot = 0; ; shot++)

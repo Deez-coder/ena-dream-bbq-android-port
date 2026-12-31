@@ -66,20 +66,20 @@ public class LauncherActivity extends KitActivity {
     }
 
     /* The game looks for this file once, when it starts (Check.cs). */
-    void pictureTest(boolean tour) {
+    void pictureTest(String kind) {
         int game = gameProcess();
-        if (tour && game != 0) {      // the tour needs a fresh start: it keeps its saves apart from the player's
+        if (!kind.equals("here") && game != 0) {      // the tour needs a fresh start: it keeps its saves apart from the player's
             new android.app.AlertDialog.Builder(this).setTitle("The game is still open").setMessage("It has to be closed for this test. Anything since your last save is lost.")
                 .setNegativeButton("Cancel", null).setPositiveButton("Close it and test", (d, w) -> {
                     int now = gameProcess(); if (now != 0) android.os.Process.killProcess(now);
-                    content.postDelayed(() -> askTest(true), 1200);
+                    content.postDelayed(() -> askTest(kind), 1200);
                 }).show();
             return;
         }
-        askTest(tour);
+        askTest(kind);
     }
-    void askTest(boolean tour) {
-        try { config.mkdirs(); try (java.io.FileWriter w = new java.io.FileWriter(new File(config, "picture-test.txt"))) { w.write(tour ? "tour" : "here"); } } catch (java.io.IOException e) { Notes.e("the picture test can't be asked for", e); return; }
+    void askTest(String kind) {
+        try { config.mkdirs(); try (java.io.FileWriter w = new java.io.FileWriter(new File(config, "picture-test.txt"))) { w.write(kind); } } catch (java.io.IOException e) { Notes.e("the picture test can't be asked for", e); return; }
         play();
     }
     /* The game's process, 0 if it isn't there. The launcher has one of its own. */
@@ -362,15 +362,23 @@ public class LauncherActivity extends KitActivity {
             t.addView(text("For wrong colours or a slow game. It runs by itself for about seven minutes: the game goes to twelve places in its levels and takes pictures and times at each. Touches do nothing meanwhile, and your saves are not used. To stop, hold a finger on the screen for three seconds. Plug the phone in if the battery is low. The game closes at the end; then share a report here.", 13, DIM, false));
             t.addView(space(8));
             Button tour = button("Start the picture test", CARD2);
-            tour.setOnClickListener(v -> pictureTest(true));
+            tour.setOnClickListener(v -> pictureTest("tour"));
             t.addView(tour, fullWidth(48));
             t.addView(space(12));
             t.addView(text("Only one place looks wrong? Then test there: continue your game, walk to it and stand still for a minute and a half.", 13, DIM, false));
             t.addView(space(8));
             Button test = button("Test where I stand", CARD2);
-            test.setOnClickListener(v -> pictureTest(false));
+            test.setOnClickListener(v -> pictureTest("here"));
             t.addView(test, fullWidth(48));
             content.addView(t);
+            LinearLayout k = card();
+            k.addView(header("Stutter test"));
+            k.addView(text("For a game that stutters or stops for a moment. It runs by itself for about seven minutes: it stands in and goes through the market of Uncanny Streets, then listens at one place in the bright streets. Touches do nothing meanwhile, and your saves are not used. To stop, hold a finger on the screen for three seconds. Best with a cool phone and no cable. The game closes at the end; then share a report here.", 13, DIM, false));
+            k.addView(space(8));
+            Button stutter = button("Start the stutter test", CARD2);
+            stutter.setOnClickListener(v -> pictureTest("stutter"));
+            k.addView(stutter, fullWidth(48));
+            content.addView(k);
         }
         content.addView(note("In the report: your words, the logs of the last games and set-ups, small pictures of the game if you ran the picture test, how the app ended, phone model, Android version, settings, and the names and sizes of the app's files. Not in it: your name, accounts, other apps, or the game's files. "
                 + "Nothing is sent by itself: you choose where it goes."));

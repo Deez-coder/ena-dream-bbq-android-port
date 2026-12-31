@@ -187,6 +187,7 @@ namespace EnaPort
                 if (to == t.Now) continue; if (to >= 0 && (t.Joined ? t.Made[to] : t.M.Levels[to].Made) == null && made++ > 0) continue; bool ok = false; try { ok = Put(t, to); } catch (Exception e) { s_Log?.Invoke("FAIL simpler model " + t.Own.name + ": " + e.Message); } if (!ok) { try { Put(t, -1); } catch { } s_All.RemoveAt(i); return; }
             }
         }
+        public static string Loads() => $"{s_Loads} squares loaded, most {s_LoadMs:0.0} ms";
         public static string Report() => s_File == null ? "thin: off" : $"thin: {s_All.Count(t => t.Now >= 0)} of {s_All.Count} shown simpler ({string.Join(", ", s_All.Where(t => t.Now >= 0).GroupBy(t => t.M.Levels[t.Now].Off).OrderBy(g => g.Key).Select(g => $"{g.Count()} by {g.Key * 100:0} cm"))}), {s_Models.Sum(m => m.Levels.Count(l => l.Made != null))} versions loaded, {s_Groups.Where(g => g.Used).Sum(g => g.Things.Length)} of {s_Groups.Sum(g => g.Things.Length)} cut and joined into {s_Groups.Count} groups, {s_Squares.Count} squares ({string.Join(", ", s_Squares.GroupBy(q => q.Offs[q.Now]).OrderBy(g => g.Key).Select(g => $"{g.Count()} by {g.Key * 100:0} cm"))}), {s_Stands.Count} stand-ins with {s_Parts.Count} models, {s_Bytes >> 20} MB; {s_Loads} squares loaded, {s_LoadSum / Mathf.Max(1, s_Loads):0.0} ms each, most {s_LoadMs:0.0} ms, {s_LoadKB} KB";
     }
 }
