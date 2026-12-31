@@ -51,3 +51,4 @@ Outworld's market is joined into tiles that are always drawn whole. The converte
 
 ## Our own outlines (2026-12-31)
 `Outlines.cs`, `Outline.shader`: the people's shapes at half size, blurred in two steps, black around them, only inside the box they fill on the screen. Nobody in view: no pass at all. The original does it at full size over the whole picture. Compared side by side in Lost Village at 1920x1080: the same edge. Two small differences are left: gaps between arm and body are a little darker, thin lines a little softer.
+Cost on an S24 Ultra (build 22, `pair <s> back:lines`, five people in front, 100 % resolution): graphics chip 0.70 of 5.31 ms (0.57 to 0.83), main thread about 0.5 of 7.6 (-0.2 to 1.2), 24 draws. Not measured on a weak phone `?`.
