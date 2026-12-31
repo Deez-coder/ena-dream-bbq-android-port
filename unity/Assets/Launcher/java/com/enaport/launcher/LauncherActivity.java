@@ -67,7 +67,9 @@ public class LauncherActivity extends KitActivity {
     private void launch() {
         Intent i = new Intent().setClassName(this, "com.unity3d.player.UnityPlayerActivity");
         boolean gles = gles();
-        if (gles) i.putExtra("unity", "-force-gles32");
+        /* characters are bent on the graphics chip only when the player asks for it, and only with Vulkan: Unity had faults with it on some chips */
+        if (gles) i.putExtra("unity", "-force-gles32 -disable-gpu-skinning");
+        else if (!"on".equals(new Ini(new File(config, "performance.ini")).get("skin", "off"))) i.putExtra("unity", "-disable-gpu-skinning");
         if (gameProcess() == 0) {
             if (gles) mark().delete();
             else try { config.mkdirs(); mark().createNewFile(); } catch (java.io.IOException e) { Notes.e("no mark for this start", e); }
@@ -326,6 +328,7 @@ public class LauncherActivity extends KitActivity {
         o.addView(choice(ini, "shadows", "Shadows", new String[]{"1.00", "0.50", "0.00"}, new String[]{"Full", "Only near", "Off"}, "1.00", null));
         o.addView(choice(ini, "smooth", "Edge smoothing", new String[]{"1", "2", "4"}, new String[]{"Off", "2x", "4x"}, "1", "Smoother edges, more work for the graphics chip."));
         o.addView(toggle(ini, "glow", "Glow around bright things", "on", "off", "on", null));
+        o.addView(toggle(ini, "skin", "Move characters on the graphics chip", "on", "off", "off", "May help phones with a slow processor, above all in places with many characters. Only with Vulkan, from the next fresh start of the game. Turn it off again if characters look broken or the game closes."));
         o.addView(toggle(ini, "cores", "Use the small cores too", "on", "off", "off", "May help phones with only two or three fast cores. Turn it off again if the sound crackles. Other phones stay as they are."));
         o.addView(choice(ini, "api", "Graphics system", new String[]{"vulkan", "gles"}, new String[]{"Vulkan", "OpenGL (test)"}, "vulkan",
                 "Only for phones with a broken picture. Close the game first; it counts from the next start."));

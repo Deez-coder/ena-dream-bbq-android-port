@@ -38,6 +38,14 @@ namespace EnaPort
         [DllImport("c")] static extern int clock_gettime(int which, out Spec t);
         // time this thread really worked, in ms: waiting for the display or the graphics thread does not count
         public static double Busy() { clock_gettime(3, out var t); return t.s * 1000.0 + t.ns / 1e6; }
+#elif UNITY_STANDALONE_WIN
+        [DllImport("kernel32")] static extern bool QueryThreadCycleTime(IntPtr thread, out ulong cycles); [DllImport("kernel32")] static extern IntPtr GetCurrentThread(); static double s_PerMs;
+        // the same on the PC: the processor's cycles spent in this thread, in ms by the time a busy loop takes
+        public static double Busy()
+        {
+            if (s_PerMs == 0) { QueryThreadCycleTime(GetCurrentThread(), out var a); long t = Stopwatch.GetTimestamp(), end = t + Stopwatch.Frequency / 50; while (Stopwatch.GetTimestamp() < end) { } QueryThreadCycleTime(GetCurrentThread(), out var b); s_PerMs = (b - a) / 20.0; }
+            QueryThreadCycleTime(GetCurrentThread(), out var c); return c / s_PerMs;
+        }
 #else
         public static double Busy() => 0;
 #endif
@@ -63,6 +71,7 @@ namespace EnaPort
             if (p[0] == "cam") { if (off) { var l = Camera.allCameras.Where(x => x.name.Replace(" ", "_").Contains(p[1])).ToList(); s_Offed[what] = l.Cast<UnityEngine.Object>().ToList(); foreach (var x in l) x.enabled = false; return l.Count + " of them"; } foreach (Camera x in s_Offed[what]) if (x != null) x.enabled = true; return ""; }
             if (p[0] == "scale") { rp.renderScale = off ? float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture) : 1; return ""; }
             if (p[0] == "cores") { Cores.Set(!off); return Cores.Able ? "" : "nothing to do on this phone"; }      // "without it": as Unity has them
+            if (p[0] == "extra") return Probe.Extra(off);
             if (p[0] == "screens") { Screens.On = !off; return ""; }
             if (p[0] == "videos") { Videos.Off = off; return ""; }      // "without it": unseen videos play on
             if (p[0] == "buttons") { Touch.Hidden = off; return ""; }
@@ -101,16 +110,16 @@ namespace EnaPort
 
         public static IEnumerator Pair(string what, Action<string> log)
         {
-            var work = new double[16]; var frame = new double[16]; var chip = new double[16]; var tm = new FrameTiming[1]; string said = ""; bool now = false;
+            var draws = new double[2]; var counted = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"); var work = new double[16]; var frame = new double[16]; var chip = new double[16]; var tm = new FrameTiming[1]; string said = ""; bool now = false;
             for (int i = 0; i < 16; i++)
             {
                 bool off = i % 4 == 0 || i % 4 == 3; if (off != now) { var x = Set(what, off); if (x != "") said = x; now = off; } yield return new WaitForSecondsRealtime(.4f);
                 double b = Busy(), t = Time.realtimeSinceStartupAsDouble, g = 0; int n = Time.frameCount, gn = 0;
                 while (Time.realtimeSinceStartupAsDouble - t < .9) { yield return null; if (FrameTimingManager.GetLatestTimings(1, tm) == 1 && tm[0].gpuFrameTime > 0) { g += tm[0].gpuFrameTime; gn++; } }
-                n = Time.frameCount - n; work[i] = (Busy() - b) / n; frame[i] = (Time.realtimeSinceStartupAsDouble - t) * 1000 / n; chip[i] = g / Math.Max(1, gn);
+                draws[off ? 0 : 1] = counted.LastValue; n = Time.frameCount - n; work[i] = (Busy() - b) / n; frame[i] = (Time.realtimeSinceStartupAsDouble - t) * 1000 / n; chip[i] = g / Math.Max(1, gn);
             }
-            if (now) Set(what, false); string Diff(double[] v) { var d = Enumerable.Range(0, 8).Select(k => k % 2 == 0 ? v[2 * k] - v[2 * k + 1] : v[2 * k + 1] - v[2 * k]).OrderBy(z => z).ToArray(); return $"{(d[3] + d[4]) / 2:+0.00;-0.00} ({d[1]:+0.00;-0.00} to {d[6]:+0.00;-0.00})"; }
-            log($"pair {what}: {said}; without it: main thread works {Diff(work)} of {work.Average():0.00} ms, frame {Diff(frame)} of {frame.Average():0.00}, graphics chip {Diff(chip)} of {chip.Average():0.00}");
+            counted.Dispose(); if (now) Set(what, false); string Diff(double[] v) { var d = Enumerable.Range(0, 8).Select(k => k % 2 == 0 ? v[2 * k] - v[2 * k + 1] : v[2 * k + 1] - v[2 * k]).OrderBy(z => z).ToArray(); return $"{(d[3] + d[4]) / 2:+0.00;-0.00} ({d[1]:+0.00;-0.00} to {d[6]:+0.00;-0.00})"; }
+            log($"pair {what}: {said}; draws {draws[1]:0} with, {draws[0]:0} without; without it: main thread works {Diff(work)} of {work.Average():0.00} ms, frame {Diff(frame)} of {frame.Average():0.00}, graphics chip {Diff(chip)} of {chip.Average():0.00}");
         }
     }
 }
