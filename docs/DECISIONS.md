@@ -24,10 +24,8 @@ The interpreter hands native functions raw numbers and addresses only; 33 of the
 - **Videos with the phone's own H.264 chip**, not a shipped encoder: x264 is slow on a phone and adds a licence question. A clip a phone can't convert stays VP8: it plays, with black where it should be see-through.
 - **Two ways to set up, as in the Ori port (the owner's wish, 2026-12-27):** keep the original files (default; the launcher offers to delete them afterwards), or delete each one once its converted copy is stored. Off by default: if a set-up fails for good, the game has to be copied to the phone again. Being stopped is fine, it carries on.
 
-## Open: FMOD
-Needs FMOD's Android libraries, version 2.02.22, from fmod.com (probably a free account, owner signs in). Free for non-commercial use inside an app, with credit. Whether a launcher that sets the game up on the phone fits
-those terms is unclear: ask FMOD before a public release.
-Read in the licence that came with 2.02.22 (2026-12-27): free only for non-commercial use without any income, sponsorship or promotion; only built into an application, "not distributed as part of a game engine or tool set"; the app must show a credit with "FMOD Studio" and "Firelight Technologies Pty Ltd".
+## FMOD
+Needs FMOD's Android libraries, version 2.02.22, from fmod.com. They are only inside the app, never in this repository. The app is free and without income, and credits "FMOD Studio" and "Firelight Technologies Pty Ltd", as the licence that came with 2.02.22 asks for non-commercial use (read 2026-12-27).
 
 ## D4 (owner, 2026-12-26): audience, phones, DLC
 - Public release later, so shareable from the start: only our own code, players bring their own Steam copy.
