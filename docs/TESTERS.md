@@ -1,11 +1,18 @@
 # For testers
 
-For the closed test of version 1.0.0 beta 1 (build 15; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
+For the closed test of version 1.0.0 beta 1 (build 16; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
 
 ## What you need
 - Your own copy of ENA: Dream BBQ for Windows from Steam (about 3.6 GB to download, 4.3 GB on the disk).
 - An Android phone with a 64-bit processor. Tested on a Galaxy S24 Ultra, one Huawei with a Mali-G57 chip played the Hub and Uncanny Streets at about 60 fps and more (build 3, 3D at 50 %, no shadows); one Samsung A14 with 4 GB of memory took 36 minutes for the set-up and shows 30 fps or more in 8 of 11 levels, standing still (build 7, 3D at 50 %).
 - Room on the phone: the game's data folder (4 GB) plus 6 GB free, or 3 GB free with "Delete the game files as it goes".
+
+## New in build 16
+- **New option: "Move characters on the graphics chip"** (launcher, Graphics). It takes work off the processor, above all in places with many characters such as Uncanny Streets Bright. We don't know yet how much it helps on weaker phones, so it is off unless you turn it on, and it only works with Vulkan. Close the game before you change it. Turn it off again if characters look broken or the game closes by itself, and please tell us.
+- **If the game closes right after starting with Vulkan**, the launcher now asks whether to try OpenGL.
+- Setting up: videos with see-through parts can now be made smaller on phones whose video encoder can't manage the full size. Phones that are set up already keep their videos.
+- Has everything from the older builds: you can go straight from any of them to this one. Install it over the old one, don't uninstall. If the launcher asks for a short step, let it finish.
+- Most useful for us: play the start of Uncanny Streets Bright for two or three minutes with the new option off, close the game, turn the option on, and play the same place again. Same settings both times, phone cool and charged over 50 %, then share a report.
 
 ## New in build 15
 - **New: the stutter test** (launcher, Help, "Start the stutter test"). It runs by itself for about seven minutes: it stands in and goes through the market of Uncanny Streets, then listens at one place in the bright streets. You don't have to do anything, and your saves are not used.
