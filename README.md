@@ -16,7 +16,17 @@ game (it's [free](https://store.steampowered.com/app/2134320/)). There are no ga
 
 - *ENA: Dream BBQ* from Steam
 - A 64-bit phone with Android 8 or newer
-- About 10 GB of free space, or 7 GB if the app deletes the game files as it goes
+- Enough free space:
+
+| | Total space on your phone |
+|---|---|
+| The game files copied from your PC | about 4 GB |
+| Setting up, game files kept | about 10 GB |
+| Setting up with "Delete the game files as it goes" | about 7 GB |
+| When it's done and the game files are deleted | about 5 GB |
+
+The set-up numbers already include the game files. Once it's done you can delete the copied folder yourself. The
+Supporter Edition extras take about 0.7 GB more.
 
 ## How to install
 

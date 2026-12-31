@@ -9,7 +9,7 @@
 
 **Short on space?** Turn on "Delete the game files as it goes" before you start. It deletes the copy on your phone, never the one on your PC.
 
-Once the game is set up you can delete the copied folder yourself.
+Once the game is set up you can delete the copied folder yourself. The app and the converted game then take about 5 GB.
 
 ## Controls
 
