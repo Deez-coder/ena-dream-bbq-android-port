@@ -75,7 +75,8 @@ namespace EnaPort
 
             // GenerateAll makes a build of its own from the scene list: an unsaved scene fails it ("Cannot build untitled scene")
             Directory.CreateDirectory("Assets/Scenes");
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);      // the default one shows Unity's sky and ground until the game's first picture
+            var cam = new GameObject("Black").AddComponent<Camera>(); cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black; cam.cullingMask = 0; RenderSettings.skybox = null;
             new GameObject("Boot").AddComponent<Boot>();
             EditorSceneManager.SaveScene(scene, "Assets/Scenes/Start.unity");
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Start.unity", true) };

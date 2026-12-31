@@ -65,7 +65,7 @@ namespace EnaPort
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
             AssetDatabase.DeleteAsset("Assets/Generated"); Directory.CreateDirectory("Assets/Generated/Scenes"); AssetDatabase.Refresh();
             var map = new SortedDictionary<string, string>(StringComparer.Ordinal); var mats = new List<string>(); var words = new List<string[]>(); int n = 0;
-            foreach (var line in File.ReadAllLines(Arg("-keywords")).Append("EnaPort/Nothing\t").Append("EnaPort/Mist\t").Append("EnaPort/MistShow\t").Append("EnaPort/FarMark\t"))
+            foreach (var line in File.ReadAllLines(Arg("-keywords")).Append("EnaPort/Nothing\t").Append("EnaPort/Mist\t").Append("EnaPort/MistShow\t").Append("EnaPort/FarMark\t").Append("EnaPort/Outline\t"))
             {
                 var p = line.Split('\t'); var to = s_Ours.TryGetValue(p[0], out var own) ? "EnaPort/" + own : p[0]; var s = Shader.Find(to);
                 if (s == null) { to = "EnaPort/Nothing"; s = Shader.Find(to); Debug.Log("ENA kit: nothing yet for " + p[0]); }

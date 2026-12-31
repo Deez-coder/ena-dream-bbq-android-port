@@ -73,6 +73,7 @@ namespace EnaPort
             if (p[0] == "cores") { Cores.Set(!off); return Cores.Able ? "" : "nothing to do on this phone"; }      // "without it": as Unity has them
             if (p[0] == "extra") return Probe.Extra(off);
             if (p[0] == "screens") { Screens.On = !off; return ""; }
+            if (p[0] == "back") { Screens.Back = off ? p[1] : ""; return ""; }      // "back:lines": without our outlines
             if (p[0] == "videos") { Videos.Off = off; return ""; }      // "without it": unseen videos play on
             if (p[0] == "buttons") { Touch.Hidden = off; return ""; }
             if (p[0] == "wiggle") { Touch.Wiggle = !off; return ""; }      // "without it": the knob stands still

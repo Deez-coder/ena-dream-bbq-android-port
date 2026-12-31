@@ -17,6 +17,11 @@ The first public version. These are the bigger steps from the closed test:
 - Sound no longer repeats when a cutscene can't keep up
 - The launcher offers OpenGL if the game closes right after starting
 
+**Picture**
+- The dark outlines around the tiny people are there
+- Houses in the first town no longer vanish when you look up
+- The game starts from a black screen
+
 **Setting up**
 - Supporter Edition extras for owners, also after the set-up
 - Can delete the copied game files as it goes

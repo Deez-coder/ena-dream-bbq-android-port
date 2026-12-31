@@ -198,7 +198,8 @@ public class LauncherActivity extends KitActivity {
         go.setOnClickListener(v -> {
             boolean d = "on".equals(install().get("delete", "off"));
             String files = !d ? "" : "The game files in " + where + " will be deleted from this phone as they are converted. This can't be undone. Your copy on the PC is not touched."
-                    + ("both".equals(Extras.seen(install())) && !Extras.wanted(install()) ? "\n\nThe DLC is switched off. If its files are in that folder, they are deleted too, and you would have to copy them again to add it later." : "");
+                    + ("both".equals(Extras.seen(install())) && !Extras.wanted(install()) ? "\n\nThe DLC is switched off. If its files are in that folder, they are deleted too, and you would have to copy them again to add it later." : "")
+                    + ("bundle".equals(Extras.seen(install())) && !Extras.added(this) ? "\n\nDo you own the DLC? Its \"supportercontent\" file is in that folder and is deleted too. To add the DLC later you would have to copy that file again." : "");
             if (again || old) confirm("Set up the game again from the start? You can't play until it is done. Close the game first if it is open. Your saves are kept." + (d ? "\n\n" + files : ""), d ? "Delete as it goes" : "Set up again", () -> start(InstallService.AGAIN, d));
             else if (d) confirm(files, "Delete as it goes", () -> start(null, true));
             else start(null, false);

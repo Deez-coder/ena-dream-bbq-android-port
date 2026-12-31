@@ -105,10 +105,10 @@ namespace EnaPort
             long t0 = Stopwatch.GetTimestamp(); s_Until = t0 + (long)((s_Rounds == 1 ? First : Later) * Stopwatch.Frequency / 1000); if (!s_Gather.MoveNext()) s_Gather = null; long d = Stopwatch.GetTimestamp() - t0; s_Longest = Math.Max(s_Longest, d); s_Worked += d; s_Slices++;
             if (s_Gather == null && s_Found != null) { double ms = 1000.0 / Stopwatch.Frequency; s_Log?.Invoke($"{s_Found}; {s_Worked * ms:0} ms in {s_Slices} frames, longest {s_Longest * ms:0.0}"); s_Found = null; }
         }
-        // One that Thin.cs made: a square of a street, drawn in place of a part of it. Casts no shadow, never moves
-        public static void Add(Renderer r)
+        // One that Thin.cs made: a square of a street, drawn in place of a part of it. Casts no shadow, never moves. "b": where it is; it has no model yet, so asking the thing itself gives a point in the middle of the world, and whole streets vanished whenever that point was behind a wall
+        public static void Add(Renderer r, Bounds b)
         {
-            if (!s_Open) return; var b = r.bounds; var c = b.center; var h = b.extents; var t = new Thing { R = r, T = r.transform, Mode = ShadowCastingMode.Off, Fixed = true, M = r.sharedMaterial, Alive = r.enabled && r.gameObject.activeInHierarchy }; t.Box = hide_box(c.x, c.y, c.z, h.x + .01f, h.y + .01f, h.z + .01f, .5f); if (!t.Alive) hide_box_on(t.Box, 0); while (s_Things.Count <= t.Box) s_Things.Add(null); s_Things[t.Box] = t;
+            if (!s_Open) return; var c = b.center; var h = b.extents; var t = new Thing { R = r, T = r.transform, Mode = ShadowCastingMode.Off, Fixed = true, M = r.sharedMaterial, Alive = r.enabled && r.gameObject.activeInHierarchy }; t.Box = hide_box(c.x, c.y, c.z, h.x + .01f, h.y + .01f, h.z + .01f, .5f); if (!t.Alive) hide_box_on(t.Box, 0); while (s_Things.Count <= t.Box) s_Things.Add(null); s_Things[t.Box] = t;
         }
         static string s_Found;
         static IEnumerator<bool> Gather()

@@ -47,3 +47,7 @@ Unity's own occlusion data can't be made without the editor's scene, so it is wo
 
 ## Joined streets in squares of 48 m (2026-12-30)
 Outworld's market is joined into tiles that are always drawn whole. The converter cuts them into squares, simplifies each, and the app makes one object of what is alike in a square: 26 to 32 % fewer points and no more draws than with whole simpler tiles (PC). Rejected: 32 m (fewer triangles, up to 57 % more draws), 64 m (more triangles than before in one place), squares per tile without joining (three times the draws), only the near tiles (little gained). Costs 38 MB more on the phone.
+**Mistake in builds 14 to 21, fixed 2026-12-31**: each square was handed to the hiding check before it had its model, so its box was a point in the middle of the world. Whenever that point was behind a wall the square's houses went, and they stayed away once the point had left the picture (looking up). Found with the test line `turn <s> 4 up`: up to 108,856 of 124,800 points wrong in three places, 242 at most afterwards. Measurements of the market made before the fix may be too good `?`.
+
+## Our own outlines (2026-12-31)
+`Outlines.cs`, `Outline.shader`: the people's shapes at half size, blurred in two steps, black around them, only inside the box they fill on the screen. Nobody in view: no pass at all. The original does it at full size over the whole picture. Compared side by side in Lost Village at 1920x1080: the same edge. Two small differences are left: gaps between arm and body are a little darker, thin lines a little softer.

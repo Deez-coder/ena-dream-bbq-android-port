@@ -334,7 +334,7 @@ namespace EnaPort
                 if (l[0] == "alike") { Probe.Alike(Log); continue; }
                 if (l[0] == "census") { Log(Probe.Census()); continue; }
                 if (l[0] == "spikes") { yield return Probe.Spikes(l.Length > 2 ? float.Parse(l[2], System.Globalization.CultureInfo.InvariantCulture) : 30, Log); continue; }
-                if (l[0] == "turn") { yield return Unseen.Turn(float.Parse(l[2], System.Globalization.CultureInfo.InvariantCulture), Log); continue; }
+                if (l[0] == "turn") { yield return Unseen.Turn(float.Parse(l[2], System.Globalization.CultureInfo.InvariantCulture), Log, l.Length > 3); continue; }
                 if (l[0] == "layers") { if (l.Length > 2 && l[2] != "dizzy") Layers.Hold(l[2] == "hold"); Layers.Report(Log, l.Length > 2 && l[2] == "dizzy"); continue; }
                 if (l[0] == "nowalls") { Hide.NoWalls(Log); continue; }
                 if (l[0] == "wrong") { yield return Unseen.Wrong(Log); continue; }

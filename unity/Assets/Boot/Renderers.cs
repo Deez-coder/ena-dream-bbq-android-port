@@ -43,13 +43,14 @@ namespace EnaPort
             var d = (UniversalRendererData)UnityEngine.Object.Instantiate(basis); d.name = theirs.name; foreach (var n in s_Same) { var f = typeof(UniversalRendererData).GetField(n, Any); f.SetValue(d, f.GetValue(theirs)); }
             if (((UniversalRendererData)theirs).postProcessData == null) d.postProcessData = null;
             d.rendererFeatures.Clear(); var told = new List<string>();
-            foreach (var x in theirs.rendererFeatures) { string why = x == null ? "missing" : !x.isActive ? "off" : Lacks(x, 0); if (why == null) d.rendererFeatures.Add(x); if (why == null && x.GetType().Name == "CustomSkyboxFeature") { x.SetActive(false); var f = FarSky.Like(x); d.rendererFeatures.Add(f); Screens.Skies.Add((x, f)); } told.Add((x == null ? "?" : x.name) + (why == null ? "" : " (left out: " + why + ")")); }
-            d.rendererFeatures.Add(Mist.New()); said.Add($"{d.name}: {(told.Count == 0 ? "no extra passes" : string.Join(", ", told))}"); return d;
+            bool lines = false; foreach (var x in theirs.rendererFeatures) { lines |= x != null && x.isActive && x.GetType().Name == "OutlineFeature"; string why = x == null ? "missing" : !x.isActive ? "off" : Lacks(x, 0); if (why == null) d.rendererFeatures.Add(x); if (why == null && x.GetType().Name == "CustomSkyboxFeature") { x.SetActive(false); var f = FarSky.Like(x); d.rendererFeatures.Add(f); Screens.Skies.Add((x, f)); } told.Add((x == null ? "?" : x.name) + (why == null ? "" : " (left out: " + why + ")")); }
+            d.rendererFeatures.Add(Mist.New()); if (lines) d.rendererFeatures.Add(Outlines.New()); said.Add($"{d.name}: {(told.Count == 0 ? "no extra passes" : string.Join(", ", told))}"); return d;
         }
 
         // a full-screen pass with a shader we do not have yet would paint the whole picture black, so such a pass stays out
         static string Lacks(object x, int deep)
         {
+            if (x.GetType().Name == "OutlineFeature") return "ours instead";
             if (x.GetType().Name == "ShinySSRR") return "screen-space reflections, not rebuilt yet";      // finds its shader by name, so the check below cannot see that it is missing
             foreach (var f in x.GetType().GetFields(Any))
             {

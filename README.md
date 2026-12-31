@@ -32,7 +32,7 @@ Game slow, phone hot, or something not working? See the [guide](docs/GUIDE.md).
 
 The game has been finished on a phone, but you may still run into bugs.
 
-- Some outlines and reflections are missing
+- Shiny floors and surfaces don't mirror their surroundings in four levels
 - Some levels are slow on weak phones
 - Controllers may work, but nobody has tried a real one yet
 

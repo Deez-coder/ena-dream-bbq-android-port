@@ -145,7 +145,7 @@ namespace EnaPort
         {
             var o = new GameObject(g.Things[0].R.name + " square") { layer = g.Things[0].R.gameObject.layer, hideFlags = HideFlags.DontSave }; UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(o, g.Things[0].R.gameObject.scene); q.F = o.AddComponent<MeshFilter>(); q.G = g; q.R = Dress(g.Things[0], o, q.Parts.Select(c => c.Look).Distinct().ToArray()); q.R.enabled = false;
             if (g.Things.Length == 1) { if (g.Middle == null) { g.Middle = new GameObject("middle") { hideFlags = HideFlags.DontSave }.transform; UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(g.Middle.gameObject, o.scene); g.Middle.position = g.Things[0].R.bounds.center; } q.R.probeAnchor = g.Things[0].R.probeAnchor != null ? g.Things[0].R.probeAnchor : g.Middle; }      // light from probes is looked up at the middle of the whole thing, as before
-            Hide.Add(q.R);
+            Hide.Add(q.R, q.Box);
         }
         // New ones, one after the other. The whole things stay in sight until all squares are there
         static void Build(Vector3 eye, float view)
