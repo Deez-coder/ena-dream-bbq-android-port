@@ -5,8 +5,6 @@ game (it's [free](https://store.steampowered.com/app/2134320/)). There are no ga
 
 **[Download](https://github.com/Deez-coder/ena-dream-bbq-android-port/releases)** · [Guide](docs/GUIDE.md) · [What's new](CHANGELOG.md)
 
-> This is a **beta**. The game has been finished on a phone, but expect some bugs.
-
 ## Features
 
 - Sets itself up on your phone, no PC needed once the game is copied over
@@ -31,6 +29,8 @@ Install updates over the old version. **Uninstalling deletes your saves.**
 Game slow, phone hot, or something not working? See the [guide](docs/GUIDE.md).
 
 ## Known problems
+
+The game has been finished on a phone, but you may still run into bugs.
 
 - Some outlines and reflections are missing
 - Some levels are slow on weak phones

@@ -1,6 +1,6 @@
 # Signs a cleaned APK with the port's own key: keys\bbq-port.keystore, its password in keys\password.txt. Makes both the first time (random password), as in the owner's other ports.
 # KEEP THE keys FOLDER and a copy of it elsewhere: without it no later version installs over this one. Never share it, never put it into an archive or repository.
-# Usage: powershell -ExecutionPolicy Bypass -File tools\sign.ps1 <release, e.g. 1.0.0-beta-1-build-1>
+# Usage: powershell -ExecutionPolicy Bypass -File tools\sign.ps1 <release, e.g. 1.0.0-build-21>
 param([Parameter(Mandatory)][string]$Release)
 $jdk = 'C:\Program Files\Unity\Hub\Editor\2021.3.45f2\Editor\Data\PlaybackEngines\AndroidPlayer\OpenJDK\bin'
 $tools = (Get-ChildItem "$env:USERPROFILE\Tools\android-sdk\build-tools" -Directory | Sort-Object Name | Select-Object -Last 1).FullName

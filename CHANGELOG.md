@@ -1,6 +1,6 @@
 # What's new
 
-## 1.0.0 beta 1
+## 1.0.0
 
 The first public version. These are the bigger steps from the closed test:
 
