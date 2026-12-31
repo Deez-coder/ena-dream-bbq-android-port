@@ -1,16 +1,17 @@
 # For testers
 
-For the closed test of version 1.0.0 beta 1 (build 19; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
+For the closed test of version 1.0.0 beta 1 (build 20; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
 
 ## What you need
 - Your own copy of ENA: Dream BBQ for Windows from Steam (about 3.6 GB to download, 4.3 GB on the disk).
 - An Android phone with a 64-bit processor. Tested on a Galaxy S24 Ultra, one Huawei with a Mali-G57 chip played the Hub and Uncanny Streets at about 60 fps and more (build 3, 3D at 50 %, no shadows); one Samsung A14 with 4 GB of memory took 36 minutes for the set-up and shows 30 fps or more in 8 of 11 levels, standing still (build 7, 3D at 50 %).
 - Room on the phone: the game's data folder (4 GB) plus 6 GB free, or 3 GB free with "Delete the game files as it goes".
 
-## New in build 19
+## New in build 20
 - **A short check, under three minutes** (launcher, "Help", "Start the short check"). Please run it once with your usual settings and the sound on, then share a report. It stands in one place of Uncanny Streets Bright and checks the music, the frame rate limit, coming back from another app, and the sound after three short stops. Once it asks you to go to the home screen, wait five seconds and come back; the rest runs by itself. Your saves are not used.
 - Please write into the report whether the music crackled or had gaps, and whether the sound got stuck.
-- Builds 17 and 18 did not go to testers, so what is new in 18 below is new for you too.
+- The short step after an update tries again by itself if one part of it crashes. Before, Uncanny Streets could then be slower than it should.
+- Builds 17 to 19 did not go to testers, so what is new in 18 below is new for you too.
 
 ## New in build 18
 - **Uncanny Streets Bright: its music takes less work to play.** The music file is repacked once, while setting up or in the short step after the update. It should sound the same. Please listen in the bright streets and tell us if anything crackles, has gaps, loops wrongly or sounds different from before.
