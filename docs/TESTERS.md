@@ -1,6 +1,6 @@
 # For testers
 
-For the closed test of version 1.0.0 beta 1 (build 18; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
+For the closed test of version 1.0.0 beta 1 (build 19; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
 
 ## What you need
 - Your own copy of ENA: Dream BBQ for Windows from Steam (about 3.6 GB to download, 4.3 GB on the disk).
@@ -10,12 +10,12 @@ For the closed test of version 1.0.0 beta 1 (build 18; the launcher shows both u
 ## New in build 19
 - **A short check, under three minutes** (launcher, "Help", "Start the short check"). Please run it once with your usual settings and the sound on, then share a report. It stands in one place of Uncanny Streets Bright and checks the music, the frame rate limit, coming back from another app, and the sound after three short stops. Once it asks you to go to the home screen, wait five seconds and come back; the rest runs by itself. Your saves are not used.
 - Please write into the report whether the music crackled or had gaps, and whether the sound got stuck.
+- Builds 17 and 18 did not go to testers, so what is new in 18 below is new for you too.
 
 ## New in build 18
 - **Uncanny Streets Bright: its music takes less work to play.** The music file is repacked once, while setting up or in the short step after the update. It should sound the same. Please listen in the bright streets and tell us if anything crackles, has gaps, loops wrongly or sounds different from before.
 - Needs about 80 MB more room afterwards, and 500 MB free while it is done. With less room the old music stays, and everything else works as before.
 - The option "Move characters on the graphics chip" from build 16 is gone: it made the game slower, not faster.
-- There was no build 17 for testers.
 - Has everything from the older builds: you can go straight from any of them to this one. Install it over the old one, don't uninstall. The launcher then asks for one short step; let it finish.
 - Most useful for us: play the start of Uncanny Streets Bright for a few minutes with the same settings as last time, phone cool and charged over 50 %, then share a report.
 
