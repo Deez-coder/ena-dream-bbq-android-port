@@ -10,7 +10,11 @@ namespace EnaPort
         public const string First = "Outworld"; public static float Seconds = 10; const float Pace = 4;      // metres a second
         static readonly (string name, Vector3 at, float round)[] s_Market = { ("stalls", new Vector3(32, -.2f, -44.5f), 180), ("street", new Vector3(18.6f, -.2f, -57.7f), -15), ("door", new Vector3(0, -.2f, 12), 0) };
         static readonly Vector3[] s_Way = { new Vector3(32, -.2f, -44.5f), new Vector3(32, -.2f, -50), new Vector3(17, -.2f, -50), new Vector3(17, -.2f, -34), new Vector3(0, -.2f, -34), new Vector3(0, -.2f, 8) };      // along the streets, never through a house
-        sealed class Sum { public int Frames, Over50, Over100, Over200; public float Time, Most, Busy; public double Chip; public int Chips; }
+        internal sealed class Sum
+        {
+            public int Frames, Over50, Over100, Over200; public float Time, Most, Busy; public double Chip; public int Chips;
+            public void Add(float d) { Frames++; Time += d; Most = Mathf.Max(Most, d); if (d > .05f) Over50++; if (d > .1f) Over100++; if (d > .2f) Over200++; if (Diary.Gpu > 0) { Chip += Diary.Gpu; Chips++; } }
+        }
         static readonly Dictionary<string, Sum> s_Sums = new Dictionary<string, Sum>(); static int s_Step, s_Of; static Action<string> s_Log; static bool s_Spread;
 
         static void Set(string how) { Thin.On = how != "whole market"; Cores.Set(how == "other cores" ? !s_Spread : s_Spread); }
@@ -21,12 +25,12 @@ namespace EnaPort
             var s = new Sum(); var late = new List<string>(); double busy = Timer.Busy(); float t0 = Time.realtimeSinceStartup, length = way == null ? 0 : Enumerable.Range(1, way.Length - 1).Sum(i => (way[i] - way[i - 1]).magnitude), whole = way == null ? Seconds : Mathf.Min(length / Pace, Seconds * 3);
             while (Time.realtimeSinceStartup - t0 < whole && !Tour.Stopped)
             {
-                yield return null; float d = Time.unscaledDeltaTime, now = Time.realtimeSinceStartup - t0; s.Frames++; s.Time += d; s.Most = Mathf.Max(s.Most, d); if (d > .05f) s.Over50++; if (d > .1f) s.Over100++; if (d > .2f) s.Over200++; if (d > .1f && late.Count < 15) late.Add($"{now:0.0} s {d * 1000:0}"); if (Diary.Gpu > 0) { s.Chip += Diary.Gpu; s.Chips++; } if (way != null) Go(way, now / whole * length);
+                yield return null; float d = Time.unscaledDeltaTime, now = Time.realtimeSinceStartup - t0; s.Add(d); if (d > .1f && late.Count < 15) late.Add($"{now:0.0} s {d * 1000:0}"); if (way != null) Go(way, now / whole * length);
             }
             s.Busy = (float)(Timer.Busy() - busy); s_Log($"stutter test {s_Step}, {place}, {how}: {Tell(s)}{(late.Count > 0 ? "; over 100 ms at " + string.Join(", ", late) : "")}; {Speed.Warm:0.0} C, {Thin.Loads()}"); Diary.Stretch($", {place}, {how}");
             string k = (place == "sound" ? "sound, " : place == "walk" ? "walk, " : "market, ") + how; if (!s_Sums.TryGetValue(k, out var a)) s_Sums[k] = a = new Sum(); a.Frames += s.Frames; a.Time += s.Time; a.Over50 += s.Over50; a.Over100 += s.Over100; a.Over200 += s.Over200; a.Most = Mathf.Max(a.Most, s.Most); a.Busy += s.Busy; a.Chip += s.Chip; a.Chips += s.Chips;
         }
-        static string Tell(Sum s) => $"{s.Frames / Mathf.Max(.001f, s.Time):0.0} fps in {s.Time:0} s, over 50/100/200 ms: {s.Over50}/{s.Over100}/{s.Over200}, slowest {s.Most * 1000:0} ms, graphics {(s.Chips > 0 ? (s.Chip / s.Chips).ToString("0.0") : "?")} ms, processor {s.Busy / Mathf.Max(1, s.Frames):0.0} ms";
+        internal static string Tell(Sum s) => $"{s.Frames / Mathf.Max(.001f, s.Time):0.0} fps in {s.Time:0} s, over 50/100/200 ms: {s.Over50}/{s.Over100}/{s.Over200}, slowest {s.Most * 1000:0} ms, graphics {(s.Chips > 0 ? (s.Chip / s.Chips).ToString("0.0") : "?")} ms, processor {s.Busy / Mathf.Max(1, s.Frames):0.0} ms";
         static void Go(Vector3[] way, float far)
         {
             int i = 1; while (i < way.Length - 1 && far > (way[i] - way[i - 1]).magnitude) { far -= (way[i] - way[i - 1]).magnitude; i++; }

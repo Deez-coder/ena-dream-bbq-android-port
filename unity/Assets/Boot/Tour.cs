@@ -25,9 +25,9 @@ namespace EnaPort
             ("Hub", "stall", 2.86f, 3, 60.39f, -14, 105, true), ("Hub", "mist", 1.77f, 3, 55.23f, -12, 85, false), ("USBright", "start", float.NaN, 0, 0, 0, 0, false), ("USBright", "street", -20.5f, 0.2f, -14.5f, -4, 60, false), ("USDark", "start", float.NaN, 0, 0, 0, 0, false),
             ("Core", "start", float.NaN, 0, 0, 0, 0, false), ("PurgeON", "start", float.NaN, 0, 0, 0, 0, false), ("Outworld", "start", float.NaN, 0, 0, 0, 0, false), ("LostVillage", "huts", 1, 0.2f, -60, 0, 0, false), ("RainbowRoad", "start", float.NaN, 0, 0, 0, 0, false), ("Bathroom", "start", float.NaN, 0, 0, 0, 0, false), ("D1Grey", "start", float.NaN, 0, 0, 0, 0, false),
         };
-        public static string First => Stuttering ? Stutter.First : s_Places[0].scene; public static bool On, Stuttering; public static int From = 1; static bool s_Stop; static float s_Held;
+        public static string First => Quickly ? Quick.First : Stuttering ? Stutter.First : s_Places[0].scene; public static bool On, Stuttering, Quickly; public static int From = 1; static bool s_Stop; static float s_Held;
         public static void Tick() { if (!On) return; s_Held = Input.touchCount > 0 || Input.GetMouseButton(0) ? s_Held + Time.unscaledDeltaTime : 0; if (s_Held > 3) s_Stop = true; }
-        public static bool Stopped => s_Stop; static string Title => Stuttering ? "Stutter test" : "Picture test"; public static bool Is(string test) => test == "tour" || test == "stutter";
+        public static bool Stopped => s_Stop; static string Title => Quickly ? "Short check" : Stuttering ? "Stutter test" : "Picture test"; public static bool Is(string test) => test == "tour" || test == "stutter" || test == "quick";
 
         public static void Begin()
         {
@@ -35,7 +35,7 @@ namespace EnaPort
         }
         public static IEnumerator Run(Action<string> log)
         {
-            On = Check.Running = true; Touch.Locked = true; Touch.Hidden = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; if (Stuttering) { yield return Stutter.Run(log); yield break; } int n = 0; string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss"); log($"tour: {s_Places.Length} places, own saves in {Keep.get_persistentDataPath()}");
+            On = Check.Running = true; Touch.Locked = true; Touch.Hidden = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; if (Quickly) { yield return Quick.Run(log); yield break; } if (Stuttering) { yield return Stutter.Run(log); yield break; } int n = 0; string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss"); log($"tour: {s_Places.Length} places, own saves in {Keep.get_persistentDataPath()}");
             foreach (var p in s_Places)
             {
                 n++; if (s_Stop) break; if (n < From) continue; Check.Say($"Picture test: place {n} of {s_Places.Length}\nIt runs by itself. Your saves are not used.\nTo stop, hold a finger on the screen."); Check.Behind(true); log($"tour {n}: {p.scene}, {p.name}");

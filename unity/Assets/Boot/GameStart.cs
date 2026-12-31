@@ -217,7 +217,7 @@ namespace EnaPort
         }
         IEnumerator Settle() { for (float s = 0; s < 8; s += Mathf.Min(Time.unscaledDeltaTime, .1f)) yield return null; Started(); }      // 8 s of pictures; one long one counts little
         void OnApplicationFocus(bool on) { if (!on) Started(); if (on) { Touch.Again(); Speed.Again(); if (s_Skipper != null && !Check.Running) { var ask = Check.Wanted(); if (ask == "here") StartCoroutine(Check.Run(Log)); else if (ask != "") Log("the tour needs a fresh start of the game"); } } else Speed.Left(); }
-        void OnApplicationPause(bool away) { if (away) Started(); Diary.Away(away); }      // a player who just goes away is not a crash
+        void OnApplicationPause(bool away) { if (away) Started(); else Quick.Left++; Diary.Away(away); }      // a player who just goes away is not a crash
         void OnApplicationQuit() => Started();
         void LateUpdate() { Screens.Tick(); Videos.Tick(); Cutscene.Tick(); Sparks.Tick(); Thin.Tick(); }
         string Frames() { var s = $"graphics chip {(m_GpuFrames > 0 ? $"{m_Gpu / m_GpuFrames:0.00} ms, most {m_GpuMost:0.00}, {m_GpuFrames} frames" : "no times")}; slowest frame {m_Slow * 1000:0.0} ms, {m_SlowFrames} over 25 ms"; m_Gpu = m_GpuMost = m_Slow = 0; m_GpuFrames = m_SlowFrames = 0; return s; }

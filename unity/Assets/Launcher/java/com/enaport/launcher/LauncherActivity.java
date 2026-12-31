@@ -398,6 +398,14 @@ public class LauncherActivity extends KitActivity {
         c.addView(save, fullWidth(48));
         content.addView(c);
         if (InstallService.installed(this) && !InstallService.running && !InstallService.outdated(this) && !InstallService.codeOutdated(this)) {
+            LinearLayout q = card();
+            q.addView(header("Short check"));
+            q.addView(text("Under three minutes, good after every update. In one place of Uncanny Streets Bright it checks the music, the frame rate limit, coming back from another app, and the sound after the game stops for a moment. Turn the sound on and listen. Once it asks you to go to the home screen and come back; the rest runs by itself. Your saves are not used. To stop, hold a finger on the screen for three seconds. The game closes at the end; then share a report here and write down if the sound crackled or got stuck.", 13, DIM, false));
+            q.addView(space(8));
+            Button quick = button("Start the short check", CARD2);
+            quick.setOnClickListener(v -> pictureTest("quick"));
+            q.addView(quick, fullWidth(48));
+            content.addView(q);
             LinearLayout t = card();
             t.addView(header("Picture test"));
             t.addView(text("For wrong colours or a slow game. It runs by itself for about seven minutes: the game goes to twelve places in its levels and takes pictures and times at each. Touches do nothing meanwhile, and your saves are not used. To stop, hold a finger on the screen for three seconds. Plug the phone in if the battery is low. The game closes at the end; then share a report here.", 13, DIM, false));

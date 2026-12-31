@@ -63,6 +63,7 @@ namespace EnaPort
         // The game sets its limit at the start and with every change of its options; before that, 60. Never vertical sync: on a phone that would mean the screen's full rate.
         // Unity shows only every n-th refresh (Swappy): on a screen that stays at 90 or 144 Hz a limit of 60 would become 45 or 48. There Unity gets the next step above, and Wait() keeps the limit.
         static int s_Logged; static float s_LoggedHz, s_Pretend; static bool s_Mode; static float s_Since60; static double s_Next; static readonly System.Diagnostics.Stopwatch s_Watch = System.Diagnostics.Stopwatch.StartNew(); static bool s_Waits;
+        public static float Rated => s_Hz;      // the screen, as last read
         public static void Pretend(float hz) => s_Pretend = hz;      // for tests: as if the screen had this rate
         static bool Phone => Application.platform == RuntimePlatform.Android || s_Pretend > 0;
         static void Hold()
