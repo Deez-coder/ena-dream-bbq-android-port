@@ -11,6 +11,7 @@ sound or binaries go in this folder. Private workspace (never published): `~/re/
 | TESTERS.md | Notes for people who try the playtest build  |
 | KNOWLEDGE.md | Confirmed facts about the game |
 | DECISIONS.md | Route and alternatives |
+| CHIPSETS.md | What could go wrong on chips we haven't tried, and which phones to look for |
 
 The day-to-day work log (STATUS.md) stays out of the repository: it holds testers' private reports.
 
