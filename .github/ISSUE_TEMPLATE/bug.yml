@@ -1,0 +1,33 @@
+name: Something doesn't work
+description: Crashes, wrong picture, slow game, set-up problems
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please never attach files of the game. The [guide](https://github.com/Deez-coder/ena-dream-bbq-android-port/blob/main/docs/GUIDE.md) has fixes for common problems.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you do just before?
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and Android version
+      placeholder: Galaxy S24, Android 16
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Version and build
+      description: The launcher shows both under its title.
+      placeholder: 1.0.0 beta 1 (build 20)
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: Launcher, Help, "Save it as a file", then drag it in here. Issues are public, so turn off "Include my saved games" first.
