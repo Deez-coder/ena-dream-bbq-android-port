@@ -48,7 +48,7 @@ The game has been finished on a phone, but you may still run into bugs.
 ## Credits
 
 - **Port:** [Deez-coder](https://github.com/Deez-coder)
-- **Code:** Claude by [Anthropic](https://www.anthropic.com), together with Deez-coder
+- **Code:** Claude ai, together with Deez-coder
 - **App icon:** alpha (`privatealpha` on Discord)
 - **Testers:** thank you to everyone who tried the early builds
 - **The game:** Joel G and the ENA Team
