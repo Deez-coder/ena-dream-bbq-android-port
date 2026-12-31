@@ -1,14 +1,20 @@
 # For testers
 
-For the closed test of version 1.0.0 beta 1 (build 16; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
+For the closed test of version 1.0.0 beta 1 (build 17; the launcher shows both under its title). Please name the build when you report something. A fan-made port, not made or supported by the game's developers. Please don't pass the app on, and never share the game's files.
 
 ## What you need
 - Your own copy of ENA: Dream BBQ for Windows from Steam (about 3.6 GB to download, 4.3 GB on the disk).
 - An Android phone with a 64-bit processor. Tested on a Galaxy S24 Ultra, one Huawei with a Mali-G57 chip played the Hub and Uncanny Streets at about 60 fps and more (build 3, 3D at 50 %, no shadows); one Samsung A14 with 4 GB of memory took 36 minutes for the set-up and shows 30 fps or more in 8 of 11 levels, standing still (build 7, 3D at 50 %).
 - Room on the phone: the game's data folder (4 GB) plus 6 GB free, or 3 GB free with "Delete the game files as it goes".
 
+## New in build 17
+- **Uncanny Streets Bright: its music takes less work to play.** The music file is repacked once, while setting up or in the short step after the update. It should sound the same. Please listen in the bright streets and tell us if anything crackles, has gaps, loops wrongly or sounds different from before.
+- Needs about 80 MB more room afterwards, and 500 MB free while it is done. With less room the old music stays, and everything else works as before.
+- The option "Move characters on the graphics chip" from build 16 is gone: it made the game slower, not faster.
+- Has everything from the older builds: you can go straight from any of them to this one. Install it over the old one, don't uninstall. The launcher then asks for one short step; let it finish.
+- Most useful for us: play the start of Uncanny Streets Bright for a few minutes with the same settings as last time, phone cool and charged over 50 %, then share a report.
+
 ## New in build 16
-- **A trial option: "Move characters on the graphics chip"** (launcher, Graphics, off). On a fast phone it made the game slightly slower, so leave it off unless we ask you to try it.
 - **If the game closes right after starting with Vulkan**, the launcher now asks whether to try OpenGL.
 - Setting up: videos with see-through parts can now be made smaller on phones whose video encoder can't manage the full size. Phones that are set up already keep their videos.
 - Has everything from the older builds: you can go straight from any of them to this one. Install it over the old one, don't uninstall. If the launcher asks for a short step, let it finish.
