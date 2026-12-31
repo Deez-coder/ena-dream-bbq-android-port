@@ -159,8 +159,13 @@ public class InstallService extends Service {
         for (String what : new String[]{"walls", "thin"}) {
             File play = new File(root(this), "play"), made = new File(work(), what), to = new File(play, what);
             try {
-                String bad = finish(run(cmd("libenaconvert.so", what, play, new File(kit, "classdata.tpk"), made), null, null, null, false));
-                if (stopping) return;
+                String bad = null;
+                for (int go = 1; go <= 3; go++) {      /* once in a long while the converter crashes as it starts (seen once in 40 and more starts); the next one works */
+                    bad = finish(run(cmd("libenaconvert.so", what, play, new File(kit, "classdata.tpk"), made), null, null, null, false));
+                    if (stopping) return;
+                    if (bad == null) break;
+                    Notes.w(what + ", try " + go + ": " + bad, null);
+                }
                 if (bad != null) { Notes.w(what + ": " + bad, null); to.delete(); continue; }
                 copy(made, to);
                 made.delete();
