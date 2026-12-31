@@ -58,7 +58,7 @@ namespace EnaPort
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.colorSpace = ColorSpace.Linear;
-            PlayerSettings.gpuSkinning = true;      // the launcher turns it off with -disable-gpu-skinning unless the player wants it
+            PlayerSettings.gpuSkinning = false;      // the original has it on; on the phone it cost more than it saved (docs/STATUS.md, build 16)
             PlayerSettings.enableFrameTimingStats = true;      // the measuring runs ask for the graphics chip's own times
             PlayerSettings.stripEngineCode = false;      // the converted scenes use engine classes no script of ours names
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;

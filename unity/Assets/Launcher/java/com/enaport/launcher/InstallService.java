@@ -166,6 +166,7 @@ public class InstallService extends Service {
                 made.delete();
             } catch (Exception e) { Notes.w(what, e); to.delete(); }
         }
+        if (!stopping) Music.lighten(this, new File(root(this), "play"), work());
     }
 
     /* Returns what went wrong, or null. */
