@@ -18,7 +18,7 @@ The first public version. These are the bigger steps from the closed test:
 - The launcher offers OpenGL if the game closes right after starting
 
 **Picture**
-- The dark outlines around the tiny people are there
+- The dark outlines around the tiny people are there (can be switched off under Graphics)
 - Houses in the first town no longer vanish when you look up
 - The game starts from a black screen
 

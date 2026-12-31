@@ -169,7 +169,7 @@ namespace EnaPort
         static void Before(ScriptableRenderContext context, Camera cam)
         {
             bool busy = !On || Effects(), lamps = false; foreach (var f in s_Idle) if (f != null && f.isActive != busy) f.SetActive(busy);
-            Mist.Before(cam); Outlines.Before(cam, Back != "lines"); foreach (var l in s_Lanterns) if (l.Key != null) { bool lit = !On || (cam.cullingMask & l.Value & s_All) != 0; l.Key.SetActive(lit); lamps |= lit; }
+            Mist.Before(cam); Outlines.Before(cam, Outlines.On && Back != "lines"); foreach (var l in s_Lanterns) if (l.Key != null) { bool lit = !On || (cam.cullingMask & l.Value & s_All) != 0; l.Key.SetActive(lit); lamps |= lit; }
             if (cam.cameraType != CameraType.Game || !cam.TryGetComponent<UniversalAdditionalCameraData>(out var a)) return;
             if (!s_Was.TryGetValue(a, out var was)) s_Was[a] = was = (a.requiresDepthOption, a.requiresColorOption);
             foreach (var (theirs, ours) in Skies) if (theirs != null) { theirs.SetActive(!On || Back == "sky"); ours.SetActive(On && Back != "sky"); }

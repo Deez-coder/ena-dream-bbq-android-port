@@ -42,6 +42,13 @@ namespace EnaPort
             if (all > 0) foreach (var r in gone) { r.forceRenderingOff = true; yield return end; Take(); int n = Differ(); r.forceRenderingOff = false; if (n > 0 && bad++ < 12) log($"wrong: {n} pixels: {Top(r)}/{r.name} [{r.sharedMaterial.name}] box {r.bounds.center} {r.bounds.size}, layer {r.gameObject.layer}"); }
             Screens.Back = back; Application.targetFrameRate = limit; Time.timeScale = clock; log("wrong: done");
         }
+        // "people <s> <seconds>": who is on the outlines' layer, every 5 s: there, known to Outlines.cs, seen
+        public static IEnumerator People(float sec, Action<string> log) { for (float t = 0; t < sec; t += 5) { log("people: " + Who()); yield return new WaitForSecondsRealtime(5); } }
+        public static string Who()
+        {
+            var l = UnityEngine.Object.FindObjectsOfType<Renderer>(true).Where(r => r.gameObject.layer == Outlines.Layer).ToArray(); var on = l.Where(r => r.enabled && r.gameObject.activeInHierarchy).ToArray(); var c = Camera.main.transform;
+            return $"{l.Length} there, {on.Length} on, {on.Count(r => r.isVisible)} visible, {Outlines.Known} known, outlines {Outlines.Last}; nearest {string.Join(", ", on.OrderBy(r => (r.bounds.center - c.position).sqrMagnitude).Take(3).Select(r => $"{Top(r)} {r.bounds.center} {Vector3.SignedAngle(c.forward, r.bounds.center - c.position, Vector3.up):0} deg"))}";
+        }
         // "turn <s> <degrees a frame> [up]": looks round (up: also from 15 degrees down to straight up) quickly in a frozen picture, once with things left out and once with everything, and compares the two frame by frame: does anything show up late?
         public static IEnumerator Turn(float by, Action<string> log, bool up = false)
         {
@@ -72,7 +79,7 @@ namespace EnaPort
                     if (d > 0) log($"turn: back in picture {at0}: {Top(x)}/{x.name} {x.GetType().Name} [{x.sharedMaterial.shader.name}] shadow {x.shadowCastingMode}, batched {x.isPartOfStaticBatch}, layer {x.gameObject.layer}: {d} pixels in {x0}..{x1} x {y0}..{y1}");
                 }
                 log($"turn: picture {at0}: with things left out [{how[0][at0]}], with everything [{how[1][at0]}]"); foreach (var x in out_[at0 - 1].Except(out_[at0]).Take(8)) log($"turn: came back: {Top(x)}/{x.name}"); foreach (var x in out_[at0].Except(out_[at0 - 1]).Take(8)) log($"turn: went: {Top(x)}/{x.name}");
-                for (int k = 0; k < 2; k++) { var t = new Texture2D(w / 3, h / 3, TextureFormat.RGB24, false); t.SetPixelData(seen[k][at0], 0); System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.dataPath, "..", "turn-" + (int)was.eulerAngles.y + "-" + k + ".png"), t.EncodeToPNG()); }
+                for (int k = 0; k < 2; k++) { var t = new Texture2D(w / 3, h / 3, TextureFormat.RGB24, false); t.SetPixelData(seen[k][at0], 0); System.IO.File.WriteAllBytes(System.IO.Path.Combine(Application.isMobilePlatform ? Application.persistentDataPath : System.IO.Path.Combine(Application.dataPath, ".."), "turn-" + (int)was.eulerAngles.y + "-" + k + ".png"), t.EncodeToPNG()); }
                 foreach (var x in out_[at0]) if (x != null) x.forceRenderingOff = true; yield return end; pic.ReadPixels(new Rect(0, 0, w, h), 0, 0, false); { var one = pic.GetRawTextureData<byte>(); int d = 0; for (int k = 0; k < full.Length; k += 4) if (Math.Abs(full[k] - one[k]) > 6 || Math.Abs(full[k + 1] - one[k + 1]) > 6) d++; log($"turn: picture {at0}: all left out together: {d} pixels of the full picture differ"); }
                 var left = out_[at0].Where(x => x != null).ToList(); var culprits = new List<Renderer>();      // put them back one by one: whose return changes the picture?
                 byte[] before = pic.GetRawTextureData<byte>().ToArray(); foreach (var x in left) { x.forceRenderingOff = false; yield return end; pic.ReadPixels(new Rect(0, 0, w, h), 0, 0, false); var one = pic.GetRawTextureData<byte>().ToArray(); int d = 0; for (int k = 0; k < one.Length; k += 4) if (Math.Abs(before[k] - one[k]) > 6 || Math.Abs(before[k + 1] - one[k + 1]) > 6) d++; if (d > 0) log($"turn: its return shows {d} pixels: {Top(x)}/{x.name} [{x.sharedMaterial.shader.name}] box {x.bounds.center} {x.bounds.size}, {Vector3.Distance(cam.transform.position, x.bounds.center):0} m away"); before = one; }

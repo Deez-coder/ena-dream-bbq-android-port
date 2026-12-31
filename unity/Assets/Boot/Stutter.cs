@@ -9,7 +9,7 @@ namespace EnaPort
     {
         public const string First = "Outworld"; public static float Seconds = 10; const float Pace = 4;      // metres a second
         static readonly (string name, Vector3 at, float round)[] s_Market = { ("stalls", new Vector3(32, -.2f, -44.5f), 180), ("street", new Vector3(18.6f, -.2f, -57.7f), -15), ("door", new Vector3(0, -.2f, 12), 0) };
-        static readonly Vector3[] s_Way = { new Vector3(32, -.2f, -44.5f), new Vector3(32, -.2f, -50), new Vector3(17, -.2f, -50), new Vector3(17, -.2f, -34), new Vector3(0, -.2f, -34), new Vector3(0, -.2f, 8) };      // along the streets, never through a house
+        internal static readonly Vector3[] s_Way = { new Vector3(32, -.2f, -44.5f), new Vector3(32, -.2f, -50), new Vector3(17, -.2f, -50), new Vector3(17, -.2f, -34), new Vector3(0, -.2f, -34), new Vector3(0, -.2f, 8) };      // along the streets, never through a house
         internal sealed class Sum
         {
             public int Frames, Over50, Over100, Over200; public float Time, Most, Busy; public double Chip; public int Chips;
@@ -31,7 +31,7 @@ namespace EnaPort
             string k = (place == "sound" ? "sound, " : place == "walk" ? "walk, " : "market, ") + how; if (!s_Sums.TryGetValue(k, out var a)) s_Sums[k] = a = new Sum(); a.Frames += s.Frames; a.Time += s.Time; a.Over50 += s.Over50; a.Over100 += s.Over100; a.Over200 += s.Over200; a.Most = Mathf.Max(a.Most, s.Most); a.Busy += s.Busy; a.Chip += s.Chip; a.Chips += s.Chips;
         }
         internal static string Tell(Sum s) => $"{s.Frames / Mathf.Max(.001f, s.Time):0.0} fps in {s.Time:0} s, over 50/100/200 ms: {s.Over50}/{s.Over100}/{s.Over200}, slowest {s.Most * 1000:0} ms, graphics {(s.Chips > 0 ? (s.Chip / s.Chips).ToString("0.0") : "?")} ms, processor {s.Busy / Mathf.Max(1, s.Frames):0.0} ms";
-        static void Go(Vector3[] way, float far)
+        internal static void Go(Vector3[] way, float far)
         {
             int i = 1; while (i < way.Length - 1 && far > (way[i] - way[i - 1]).magnitude) { far -= (way[i] - way[i - 1]).magnitude; i++; }
             Vector3 a = way[i - 1], b = way[i], to = b - a; float round = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg; if (i > 1) { var old = a - way[i - 2]; round = Mathf.LerpAngle(Mathf.Atan2(old.x, old.z) * Mathf.Rad2Deg, round, far / 3); } Tour.Stand(Vector3.MoveTowards(a, b, far), 0, round);      // turns over the first 3 m

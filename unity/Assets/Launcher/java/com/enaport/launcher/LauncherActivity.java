@@ -327,6 +327,7 @@ public class LauncherActivity extends KitActivity {
         o.addView(choice(ini, "shadows", "Shadows", new String[]{"1.00", "0.50", "0.00"}, new String[]{"Full", "Only near", "Off"}, "1.00", null));
         o.addView(choice(ini, "smooth", "Edge smoothing", new String[]{"1", "2", "4"}, new String[]{"Off", "2x", "4x"}, "1", "Smoother edges, more work for the graphics chip."));
         o.addView(toggle(ini, "glow", "Glow around bright things", "on", "off", "on", null));
+        o.addView(toggle(ini, "outlines", "Outlines around tiny people", "on", "off", "on", "A dark edge in Lost Village and Rainbow Road, as on the PC. Turn it off if those levels are slow."));
         o.addView(toggle(ini, "cores", "Use the small cores too", "on", "off", "off", "May help phones with only two or three fast cores. Turn it off again if the sound crackles. Other phones stay as they are."));
         o.addView(choice(ini, "api", "Graphics system", new String[]{"vulkan", "gles"}, new String[]{"Vulkan", "OpenGL (test)"}, "vulkan",
                 "Only for phones with a broken picture. Close the game first; it counts from the next start."));
@@ -400,10 +401,10 @@ public class LauncherActivity extends KitActivity {
         content.addView(c);
         if (InstallService.installed(this) && !InstallService.running && !InstallService.outdated(this) && !InstallService.codeOutdated(this)) {
             LinearLayout q = card();
-            q.addView(header("Short check"));
-            q.addView(text("Under three minutes, good after every update. In one place of Uncanny Streets Bright it checks the music, the frame rate limit, coming back from another app, and the sound after the game stops for a moment. Turn the sound on and listen. Once it asks you to go to the home screen and come back; the rest runs by itself. Your saves are not used. To stop, hold a finger on the screen for three seconds. The game closes at the end; then share a report here and write down if the sound crackled or got stuck.", 13, DIM, false));
+            q.addView(header("Full check"));
+            q.addView(text("About eight minutes, good after every update. It goes to four levels and checks the music, the frame rate limit, coming back from another app, the sound after the game stops for a moment, the first town, and what the outlines around the tiny people cost. Turn the sound on and listen. Near the start it asks you once to go to the home screen and come back; the rest runs by itself. Your saves are not used. To stop, hold a finger on the screen for three seconds. The game closes at the end; then share a report here and write down if the sound crackled or got stuck.", 13, DIM, false));
             q.addView(space(8));
-            Button quick = button("Start the short check", CARD2);
+            Button quick = button("Start the full check", CARD2);
             quick.setOnClickListener(v -> pictureTest("quick"));
             q.addView(quick, fullWidth(48));
             content.addView(q);

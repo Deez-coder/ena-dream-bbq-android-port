@@ -10,14 +10,14 @@ namespace EnaPort
     public sealed class Outlines : ScriptableRendererFeature
     {
         public const int Layer = 29; const float Wide = 12, Strength = 1.6f; const int Step = 2;      // the game's own values; the width is meant for a picture 1080 high
-        public static string Last = "none";      // for the log
+        public static string Last = "none"; public static bool On = true;      // for the log; the player's switch (launcher, "Graphics", Speed.cs)
         static readonly List<Renderer> s_People = new List<Renderer>(); static readonly Plane[] s_View = new Plane[6]; static bool s_Seen; static Vector4 s_Box; static Shader s_Shader; static Material s_Mat;
         static readonly int s_Shape = Shader.PropertyToID("_EnaLineShape"), s_Half = Shader.PropertyToID("_EnaLineHalf"), s_Soft = Shader.PropertyToID("_EnaLineSoft"), s_BoxId = Shader.PropertyToID("_EnaLineBox"), s_Size = Shader.PropertyToID("_EnaLineSize"), s_StepId = Shader.PropertyToID("_EnaLineStep"), s_WideId = Shader.PropertyToID("_EnaLineWide"), s_StrengthId = Shader.PropertyToID("_EnaLineStrength");
         Small m_Small; Show m_Show;
 
         public static Outlines New() { var f = CreateInstance<Outlines>(); f.name = "EnaPort outlines"; f.Create(); return f; }
         public override void Create() { m_Small = new Small { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents }; m_Show = new Show { renderPassEvent = RenderPassEvent.BeforeRenderingTransparents }; }
-        public static void Found(List<Renderer> people) { s_People.Clear(); s_People.AddRange(people); }      // from Screens.Look
+        public static int Known => s_People.Count; public static void Found(List<Renderer> people) { s_People.Clear(); s_People.AddRange(people); }      // from Screens.Look
 
         // before each camera culls: does it see one, and where on the screen?
         public static void Before(Camera cam, bool on)

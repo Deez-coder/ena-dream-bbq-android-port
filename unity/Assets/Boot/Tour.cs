@@ -27,7 +27,7 @@ namespace EnaPort
         };
         public static string First => Quickly ? Quick.First : Stuttering ? Stutter.First : s_Places[0].scene; public static bool On, Stuttering, Quickly; public static int From = 1; static bool s_Stop; static float s_Held;
         public static void Tick() { if (!On) return; s_Held = Input.touchCount > 0 || Input.GetMouseButton(0) ? s_Held + Time.unscaledDeltaTime : 0; if (s_Held > 3) s_Stop = true; }
-        public static bool Stopped => s_Stop; static string Title => Quickly ? "Short check" : Stuttering ? "Stutter test" : "Picture test"; public static bool Is(string test) => test == "tour" || test == "stutter" || test == "quick";
+        public static bool Stopped => s_Stop; static string Title => Quickly ? "Full check" : Stuttering ? "Stutter test" : "Picture test"; public static bool Is(string test) => test == "tour" || test == "stutter" || test == "quick";
 
         public static void Begin()
         {
@@ -45,9 +45,14 @@ namespace EnaPort
             }
             yield return End(log, "Picture test");
         }
+        // The game rolls dice per save: Rainbow Road, for one, comes with a crowd or with a performance instead. The tests' own save gets the same number everywhere, so that every phone is shown the same.
+        public static int Dice = 2; static void Roll(Action<string> log)
+        {
+            if (!Keep.Apart) return; try { var t = Type.GetType("JoelG.ENA4.SaveFile, JoelG.ENA4", true); var all = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic; var save = t.GetProperty("CurrentSave", all).GetValue(null); if (save == null) { log("tour: no save yet, its dice stay"); return; } save.GetType().GetField("saveHash", all).SetValue(save, Dice); } catch (Exception e) { log("tour: the dice can't be set: " + e.Message); }
+        }
         public static IEnumerator Arrive(Action<string> log, string scene, int n)
         {
-            Check.Behind(true); if (SceneManager.GetActiveScene().name != scene)      // skipping may have led to another level
+            Check.Behind(true); Roll(log); if (SceneManager.GetActiveScene().name != scene)      // skipping may have led to another level
             {
                 if (!Application.CanStreamedLevelBeLoaded(scene)) { log($"tour {n}: {scene} is not here"); yield break; } Time.timeScale = 1; AsyncOperation go = SceneManager.LoadSceneAsync(scene); while (!go.isDone) yield return null;
             }

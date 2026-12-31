@@ -54,4 +54,4 @@ your copy: the app looks for the bonus files that only owners get. You don't nee
 
 The report holds your words, the app's logs, your phone model and settings, and the names and sizes of the app's files. Nothing is sent by itself.
 
-For a slow game, run the "Short check" on the same page first. It takes under three minutes and tells us a lot.
+For a slow game, run the "Full check" on the same page first. It takes about eight minutes and tells us a lot.
