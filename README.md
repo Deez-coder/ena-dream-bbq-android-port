@@ -8,7 +8,7 @@ game (it's [free](https://store.steampowered.com/app/2134320/)). There are no ga
 ## Features
 
 - Sets itself up on your phone, no PC needed once the game is copied over
-- Touch controls you can move and resize
+- Touch controls you can move and resize, and controller support
 - Graphics options for weaker phones, and a performance overlay
 - Adds the Supporter Edition extras if you own them
 
@@ -34,7 +34,6 @@ The game has been finished on a phone, but you may still run into bugs.
 
 - Shiny floors and surfaces don't mirror their surroundings in four levels
 - Some levels are slow on weak phones
-- Controllers may work, but nobody has tried a real one yet
 
 ## Credits
 

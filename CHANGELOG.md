@@ -13,6 +13,7 @@ The first public version. These are the bigger steps from the closed test:
 
 **Playing**
 - Hints show the names of the touch buttons
+- Controllers work
 - The frame rate limit holds on 90 and 144 Hz screens
 - Sound no longer repeats when a cutscene can't keep up
 - The launcher offers OpenGL if the game closes right after starting
