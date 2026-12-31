@@ -37,6 +37,8 @@ final class Notes {
         i(state(c));
     }
 
+    /* A line from outside a set-up: into this run's log, or a new one. */
+    static synchronized void note(Context c, String s) { if (file == null) begin(c, "a note"); i(s); }
     static void i(String s) { Log.i(TAG, s); add(s); }
     static void w(String s, Throwable t) { Log.w(TAG, s, t); add("WARNING " + s + (t == null ? "" : "\n" + Log.getStackTraceString(t))); }
     static void e(String s, Throwable t) { Log.e(TAG, s, t); add("ERROR " + s + (t == null ? "" : "\n" + Log.getStackTraceString(t))); }

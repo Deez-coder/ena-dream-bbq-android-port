@@ -39,6 +39,35 @@ sealed class Bundle
     }
 }
 
+// An H.264 file's picture size (its track header). The phone writes a see-through clip at half or a quarter of the size when its encoder is too small (VideoConverter.java);
+// the clip must then say that size. For any other file, and for one at full size, the clip keeps what it says.
+static class Mp4
+{
+    static (int w, int h) Size(string file)
+    {
+        using var f = File.OpenRead(file); var head = new byte[8]; long end = f.Length;
+        while (f.Position + 8 <= end)
+        {
+            long at = f.Position; f.ReadExactly(head); long n = BinaryPrimitives.ReadUInt32BigEndian(head); var kind = Encoding.ASCII.GetString(head, 4, 4); int skip = 8;
+            if (n == 1) { f.ReadExactly(head); n = BinaryPrimitives.ReadInt64BigEndian(head); skip = 16; } else if (n == 0) n = end - at;
+            if (n < skip || at + n > end) break;
+            if (kind is "moov" or "trak") { end = at + n; continue; }      // go inside
+            if (kind == "tkhd") { f.Position = at + n - 8; f.ReadExactly(head); return ((int)(BinaryPrimitives.ReadUInt32BigEndian(head) >> 16), (int)(BinaryPrimitives.ReadUInt32BigEndian(head.AsSpan(4)) >> 16)); }
+            f.Position = at + n;
+        }
+        return (0, 0);
+    }
+    public static void Fit(string mp4, AssetTypeValueField clip)
+    {
+        if (!mp4.EndsWith(".split.mp4")) return; var (w, h) = Size(mp4); int fw = (int)clip["Width"].AsUInt, fh = (int)clip["Height"].AsUInt;
+        foreach (int k in new[] { 2, 4 })
+        {
+            int a = fw / k & ~1, b = fh / k & ~1; if (w / 2 < a || w / 2 >= a + 16 || h < b || h >= b + 16) continue;      // an encoder may round up to whole blocks
+            clip["Width"].AsUInt = (uint)a; clip["Height"].AsUInt = (uint)b; Console.WriteLine($"  video {clip["m_Name"].AsString}: smaller, {a}x{b} instead of {fw}x{fh}"); return;
+        }
+    }
+}
+
 static class Supporter
 {
     // <data>: the game's data folder, or with --ask the app's answers; the bundle is the only file read. videos: <name>.mp4 / .split.mp4 in there are used; missing ones are asked of the app: "clip <name>" once <name>.webm lies there, the app answers
@@ -93,7 +122,7 @@ static class Supporter
             var x = v["m_ExternalResources"]; long at, size; if (Converted(v["m_Name"].AsString) is { } mp4)      // as in Program.cs, "pack". Four of these videos carry sound; the game's window for them has sound switched off
             {
                 size = new FileInfo(mp4).Length; at = Put(films, size, o => { using var i = File.OpenRead(mp4); i.CopyTo(o, 1 << 20); }); foreach (var q in new[] { "m_AudioChannelCount", "m_AudioSampleRate", "m_AudioLanguage" }) v[q]["Array"].Children.Clear();
-                v["m_Format"].AsInt = 1; v["m_HasSplitAlpha"].AsBool = mp4.EndsWith(".split.mp4"); v["m_OriginalPath"].AsString = Path.ChangeExtension(v["m_OriginalPath"].AsString, ".mp4");
+                v["m_Format"].AsInt = 1; v["m_HasSplitAlpha"].AsBool = mp4.EndsWith(".split.mp4"); v["m_OriginalPath"].AsString = Path.ChangeExtension(v["m_OriginalPath"].AsString, ".mp4"); Mp4.Fit(mp4, v);
             }
             else { var (from, n) = Film(v); size = n; at = Put(films, n, o => b.Copy(from, n, o)); }
             x["m_Source"].AsString = $"archive:/{main.name}/{films}"; x["m_Offset"].AsULong = (ulong)at; x["m_Size"].AsULong = (ulong)size; a.SetNewData(v);

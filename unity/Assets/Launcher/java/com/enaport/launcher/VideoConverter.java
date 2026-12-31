@@ -6,6 +6,9 @@
  * Colours: Unity turns VP8 into RGB with BT.601. A phone reads an H.264 file by its size, whatever the file says: small
  * ones and see-through ones as BT.601, large plain ones as BT.709. So only those last ones get new values.
  *
+ * A phone's encoder that is too small for a see-through clip gets it at half or a quarter of the size. Plain clips stay as they were:
+ * they play without that, and the game has a video player that does not scale (it would show a smaller clip small).
+ *
  * GPL-3.0-or-later. */
 package com.enaport.launcher;
 
@@ -31,10 +34,31 @@ final class VideoConverter {
     static { for (int i = 0; i < 256; i++) GREY[i] = (byte) (16 + (i * 219 + 127) / 255); }
 
     /* Whether this phone can write and later play a picture this wide. */
-    static boolean can(int w, int h) {
+    static boolean can(int w, int h) { return encoder(w, h) != null; }
+
+    /* The name of an H.264 encoder that takes this size, if the phone can play it too; else null.
+     * The format stays this simple: Android 5 wants no frame rate in it here. */
+    private static String encoder(int w, int h) {
         MediaFormat f = MediaFormat.createVideoFormat("video/avc", w, h);
         MediaCodecList l = new MediaCodecList(MediaCodecList.REGULAR_CODECS);
-        return l.findEncoderForFormat(f) != null && l.findDecoderForFormat(f) != null;
+        String e = l.findEncoderForFormat(f);
+        return e != null && l.findDecoderForFormat(f) != null ? e : null;
+    }
+
+    /* The encoder that was found, set up; if that one fails, the phone's usual one. */
+    private static MediaCodec open(String name, MediaFormat f) throws IOException {
+        MediaCodec c = null;
+        try {
+            c = MediaCodec.createByCodecName(name);
+            c.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+            return c;
+        } catch (IOException | RuntimeException e) {
+            if (c != null) c.release();
+            Notes.w("the encoder " + name + " can't be used, trying the phone's usual one", e);
+        }
+        c = MediaCodec.createEncoderByType("video/avc");
+        try { c.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); } catch (RuntimeException e) { c.release(); throw e; }
+        return c;
     }
 
     static File target(File dir, String name, boolean alpha) { return new File(dir, name + (alpha ? ".split.mp4" : ".mp4")); }
@@ -88,16 +112,23 @@ final class VideoConverter {
     /* spare: not much larger than the original (long making-of videos), instead of as good as possible. */
     static int convert(FileChannel ch, long at, long size, File dir, String name, Watch watch, boolean spare) throws IOException {
         WebM film = new WebM(ch, at, size);
-        int w = film.width, h = film.height, W = film.alpha ? w * 2 : w, count = film.pictures.size();
-        if (!can(W, h)) throw new IOException("this phone has no H.264 for " + W + "x" + h);
+        int w = film.width, h = film.height, count = film.pictures.size();
+        int k = 1, ow = w, oh = h;      /* written at 1/k of the size */
+        String chosen;
+        while ((chosen = encoder(film.alpha ? ow * 2 : ow, oh)) == null) {
+            k *= 2; ow = w / k & ~1; oh = h / k & ~1;
+            if (!film.alpha || k > 4 || ow < 2 || oh < 2) throw new IOException("this phone has no H.264 for " + (film.alpha ? w * 2 : w) + "x" + h);
+        }
+        int W = film.alpha ? ow * 2 : ow;
+        if (k > 1) Notes.i("video " + name + ": " + w * 2 + "x" + h + " is too large for this phone's encoder, written as " + W + "x" + oh);
         boolean to709 = !film.alpha && (w > 720 || h > 576);
         File to = target(dir, name, film.alpha), part = new File(dir, name + ".part");
         long ms = Math.max(1, film.pictures.get(count - 1).timeMs - film.pictures.get(0).timeMs);
         int rate = count < 2 ? 24 : Math.max(1, Math.round((count - 1) * 1000f / ms));
 
-        MediaFormat f = MediaFormat.createVideoFormat("video/avc", W, h);
+        MediaFormat f = MediaFormat.createVideoFormat("video/avc", W, oh);
         f.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
-        long bits = Math.min(20000000L, Math.max(600000L, (long) W * h * rate / 11));
+        long bits = Math.min(20000000L, Math.max(600000L, (long) W * oh * rate / 11));
         if (spare) bits = Math.min(bits, Math.max(1200000L, size * 8 * 1000 / ms * 8 / 5));
         f.setInteger(MediaFormat.KEY_BIT_RATE, (int) bits);
         f.setInteger(MediaFormat.KEY_FRAME_RATE, rate);
@@ -108,19 +139,18 @@ final class VideoConverter {
         f.setInteger(MediaFormat.KEY_COLOR_STANDARD, to709 ? MediaFormat.COLOR_STANDARD_BT709 : MediaFormat.COLOR_STANDARD_BT601_NTSC);
         f.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO);
 
-        MediaCodec enc = MediaCodec.createEncoderByType("video/avc");
+        MediaCodec enc = open(chosen, f);
         Decoder colour = null, layer = null;
         MediaMuxer mux = null;
         int sent = 0, written = 0, track = -1;
         boolean ended = false, done = false;
         try {
-            enc.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
             enc.start();
             colour = new Decoder(film, false);
             if (film.alpha) layer = new Decoder(film, true);
             mux = new MediaMuxer(part.getPath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
             MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
-            Planes work = new Planes(w, h);
+            Planes work = new Planes(w, h, ow, oh, k);
             int c = -1, a = -1, in = -1;
             long moved = System.currentTimeMillis();
             while (!done) {
@@ -141,7 +171,7 @@ final class VideoConverter {
                             if (layer != null) {
                                 p = layer.codec.getOutputImage(a);
                                 work.take(p, true); p.close();
-                                work.put(o, w);
+                                work.put(o, ow);
                                 layer.codec.releaseOutputBuffer(a, false); a = -1;
                             }
                             int bytes = enc.getInputBuffer(in).capacity();      /* rows may be padded: the whole buffer counts */
@@ -180,10 +210,21 @@ final class VideoConverter {
         return count;
     }
 
+    /* Each value the average of k x k; `to` may be `from`. */
+    static final class Box {
+        static void shrink(byte[] from, int fromWidth, byte[] to, int w, int h, int k) {
+            for (int r = 0; r < h; r++) for (int c = 0; c < w; c++) {
+                int sum = 0;
+                for (int j = 0; j < k; j++) for (int i = 0, at = (r * k + j) * fromWidth + c * k; i < k; i++) sum += from[at + i] & 255;
+                to[r * w + c] = (byte) ((sum + k * k / 2) / (k * k));
+            }
+        }
+    }
+
     /* One picture in plain rows, between the decoder's layout and the encoder's (both differ from phone to phone). */
     private static final class Planes {
-        final int w, h, cw, ch; final byte[] y, u, v; byte[] row = new byte[0];
-        Planes(int w, int h) { this.w = w; this.h = h; cw = (w + 1) / 2; ch = (h + 1) / 2; y = new byte[w * h]; u = new byte[cw * ch]; v = new byte[cw * ch]; }
+        final int w, h, cw, ch, ow, oh, k; final byte[] y, u, v; byte[] row = new byte[0];      /* ow x oh: the size written, 1/k */
+        Planes(int w, int h, int ow, int oh, int k) { this.w = w; this.h = h; this.ow = ow; this.oh = oh; this.k = k; cw = (w + 1) / 2; ch = (h + 1) / 2; y = new byte[w * h]; u = new byte[cw * ch]; v = new byte[cw * ch]; }
 
         /* grey: a see-through layer; only its brightness counts, squeezed from 0..255 into 16..235. */
         void take(Image p, boolean grey) {
@@ -192,10 +233,12 @@ final class VideoConverter {
             from(s[0], x0, y0, y, w, h);
             if (grey) { for (int i = 0; i < y.length; i++) y[i] = GREY[y[i] & 255]; java.util.Arrays.fill(u, (byte) 128); java.util.Arrays.fill(v, (byte) 128); }
             else { from(s[1], x0 / 2, y0 / 2, u, cw, ch); from(s[2], x0 / 2, y0 / 2, v, cw, ch); }
+            if (k > 1) { Box.shrink(y, w, y, ow, oh, k); Box.shrink(u, cw, u, ow / 2, oh / 2, k); Box.shrink(v, cw, v, ow / 2, oh / 2, k); }
         }
         void put(Image p, int x) {
             Image.Plane[] s = p.getPlanes();
-            into(s[0], x, y, w, h); into(s[1], x / 2, u, cw, ch); into(s[2], x / 2, v, cw, ch);
+            int hw = (ow + 1) / 2, hh = (oh + 1) / 2;
+            into(s[0], x, y, ow, oh); into(s[1], x / 2, u, hw, hh); into(s[2], x / 2, v, hw, hh);
         }
         private void from(Image.Plane p, int x, int y0, byte[] o, int w, int h) {
             ByteBuffer b = p.getBuffer(); int step = p.getPixelStride(), line = p.getRowStride(), n = (w - 1) * step + 1;

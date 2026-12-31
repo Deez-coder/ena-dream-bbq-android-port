@@ -134,7 +134,7 @@ namespace EnaPort
             Levels.Read(Path.Combine(Dir, "levels.txt")); Dialogue(); Mark("dialogue asked"); Controls(); Mark("controls");
             foreach (int when in new[] { 4, 2, 3, 1 }) { Run(when); Mark("start-up methods " + when); }
             if (pc && !File.Exists(Path.Combine(Dir, "sound.txt"))) Quiet();
-            Errors(); Videos.Start(Log); Cutscene.Log = Log; SceneManager.LoadScene(Tour.Is(test) && Application.CanStreamedLevelBeLoaded(Tour.First) ? Tour.First : first); yield return null; Mark("first scene, frame 1"); Run(0); Settings(); Mark("start-up methods 0"); for (int i = 0; i < 8; i++) { yield return new WaitForSecondsRealtime(.25f); Mark($"{(i + 1) * .25f} s"); } if (File.Exists(Path.Combine(Dir, "fingers.txt"))) { var lines = File.ReadAllLines(Path.Combine(Dir, "fingers.txt")); Touch.Script(lines); StartCoroutine(Tests(lines)); }
+            Errors(); Videos.Start(Log); Cutscene.Log = Log; SceneManager.LoadScene(Tour.Is(test) && Application.CanStreamedLevelBeLoaded(Tour.First) ? Tour.First : first); yield return null; StartCoroutine(Settle()); Mark("first scene, frame 1"); Run(0); Settings(); Mark("start-up methods 0"); for (int i = 0; i < 8; i++) { yield return new WaitForSecondsRealtime(.25f); Mark($"{(i + 1) * .25f} s"); } if (File.Exists(Path.Combine(Dir, "fingers.txt"))) { var lines = File.ReadAllLines(Path.Combine(Dir, "fingers.txt")); Touch.Script(lines); StartCoroutine(Tests(lines)); }
             if (pc || File.Exists(Path.Combine(Dir, "measure.txt"))) { m_Measure = true; StartCoroutine(Commands()); }
             if (test != "") StartCoroutine(Tour.Is(test) ? Tour.Run(Log) : Check.Run(Log));
             yield return new WaitForSecondsRealtime(4); Steps.Start();
@@ -209,8 +209,16 @@ namespace EnaPort
             FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, m_Timing) == 1 && m_Timing[0].gpuFrameTime > 0) { m_Gpu += m_Timing[0].gpuFrameTime; m_GpuMost = Math.Max(m_GpuMost, m_Timing[0].gpuFrameTime); m_GpuFrames++; }
             m_Slow = Mathf.Max(m_Slow, Time.unscaledDeltaTime); if (Time.unscaledDeltaTime > .025f) m_SlowFrames++;
         }
-        void OnApplicationFocus(bool on) { if (on) { Touch.Again(); Speed.Again(); if (s_Skipper != null && !Check.Running) { var ask = Check.Wanted(); if (ask == "here") StartCoroutine(Check.Run(Log)); else if (ask != "") Log("the tour needs a fresh start of the game"); } } else Speed.Left(); }
-        void OnApplicationPause(bool away) => Diary.Away(away);
+        // Before a fresh start with Vulkan the launcher leaves config/starting.txt. Still there when the game is gone: the start failed, and it offers OpenGL (LauncherActivity).
+        static void Started()
+        {
+            if (Application.platform != RuntimePlatform.Android) return;
+            try { var f = Path.Combine(Application.persistentDataPath, "config", "starting.txt"); if (File.Exists(f)) { File.Delete(f); Log("start mark taken away"); } } catch (Exception e) { Log("start mark: " + e.Message); }
+        }
+        IEnumerator Settle() { for (float s = 0; s < 8; s += Mathf.Min(Time.unscaledDeltaTime, .1f)) yield return null; Started(); }      // 8 s of pictures; one long one counts little
+        void OnApplicationFocus(bool on) { if (!on) Started(); if (on) { Touch.Again(); Speed.Again(); if (s_Skipper != null && !Check.Running) { var ask = Check.Wanted(); if (ask == "here") StartCoroutine(Check.Run(Log)); else if (ask != "") Log("the tour needs a fresh start of the game"); } } else Speed.Left(); }
+        void OnApplicationPause(bool away) { if (away) Started(); Diary.Away(away); }      // a player who just goes away is not a crash
+        void OnApplicationQuit() => Started();
         void LateUpdate() { Screens.Tick(); Videos.Tick(); Cutscene.Tick(); Sparks.Tick(); Thin.Tick(); }
         string Frames() { var s = $"graphics chip {(m_GpuFrames > 0 ? $"{m_Gpu / m_GpuFrames:0.00} ms, most {m_GpuMost:0.00}, {m_GpuFrames} frames" : "no times")}; slowest frame {m_Slow * 1000:0.0} ms, {m_SlowFrames} over 25 ms"; m_Gpu = m_GpuMost = m_Slow = 0; m_GpuFrames = m_SlowFrames = 0; return s; }
         IEnumerator Commands()

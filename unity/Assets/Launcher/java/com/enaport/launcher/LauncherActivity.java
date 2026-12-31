@@ -58,12 +58,52 @@ public class LauncherActivity extends KitActivity {
         if (busy) progressCard(); else if (!have || old) setupCard(); else { if (!code) extrasCard(); setupCard(); }
     }
 
-    /* Starts the game, or brings it back. Unity takes its command line from the extra "unity"; it only counts for a fresh start. */
-    void play() {
+    /* Starts the game, or brings it back; after a start that failed it asks first. */
+    void play() { if (starting || !failedStart()) launch(); }
+    private boolean starting, front;      /* starting: the game was asked for and hasn't covered this page yet */
+
+    /* Unity takes its command line from the extra "unity"; it only counts for a fresh start. Before a fresh start with Vulkan a mark
+     * is left, which the game takes away once it runs well or when the player leaves it (GameStart.cs). */
+    private void launch() {
         Intent i = new Intent().setClassName(this, "com.unity3d.player.UnityPlayerActivity");
-        if ("gles".equals(new Ini(new File(config, "performance.ini")).get("api", "vulkan"))) i.putExtra("unity", "-force-gles32");
+        boolean gles = gles();
+        if (gles) i.putExtra("unity", "-force-gles32");
+        if (gameProcess() == 0) {
+            if (gles) mark().delete();
+            else try { config.mkdirs(); mark().createNewFile(); } catch (java.io.IOException e) { Notes.e("no mark for this start", e); }
+        }
+        starting = true;
         startActivity(i);
     }
+    private File mark() { return new File(config, "starting.txt"); }
+    private boolean gles() { return "gles".equals(new Ini(new File(config, "performance.ini")).get("api", "vulkan")); }
+
+    /* The mark is still there and the game is gone: it did not start. Asks once what to do, and never switches by itself. True = it asked. */
+    private boolean failedStart() {
+        if (!mark().exists() || gameProcess() != 0) return false;
+        mark().delete();
+        if (gles()) return false;
+        String how = "";
+        for (android.app.ApplicationExitInfo e : Report.ends(this)) if (getPackageName().equals(e.getProcessName())) { how = " (Android: " + Report.why(e) + ")"; break; }
+        Notes.note(this, "the game didn't start properly with Vulkan" + how);
+        new android.app.AlertDialog.Builder(this).setTitle("The game didn't start properly")
+                .setMessage("This phone's graphics driver may not get along with Vulkan. OpenGL can be tried instead. You can change it back under Graphics.")
+                .setPositiveButton("Try OpenGL", (d, w) -> {
+                    new Ini(new File(config, "performance.ini")).set("api", "gles");
+                    Notes.note(this, "the player switched to OpenGL");
+                    if (tab == 2) show(tab);
+                    launch();
+                })
+                .setNeutralButton("Try again", (d, w) -> launch()).setNegativeButton("Cancel", null).show();
+        return true;
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        front = true; starting = false;
+        /* A game that just crashed can still be listed for a moment: look once more. */
+        if (!failedStart() && mark().exists()) content.postDelayed(() -> { if (front && !starting) failedStart(); }, 2000);
+    }
+    @Override protected void onPause() { super.onPause(); front = false; starting = false; }
 
     /* The game looks for this file once, when it starts (Check.cs). */
     void pictureTest(String kind) {
@@ -72,6 +112,7 @@ public class LauncherActivity extends KitActivity {
             new android.app.AlertDialog.Builder(this).setTitle("The game is still open").setMessage("It has to be closed for this test. Anything since your last save is lost.")
                 .setNegativeButton("Cancel", null).setPositiveButton("Close it and test", (d, w) -> {
                     int now = gameProcess(); if (now != 0) android.os.Process.killProcess(now);
+                    mark().delete();      /* we ended it: not a failed start */
                     content.postDelayed(() -> askTest(kind), 1200);
                 }).show();
             return;
