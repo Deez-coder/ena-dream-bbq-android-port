@@ -22,6 +22,7 @@ static void* Find(void* lib, const char* name) { return (void*)GetProcAddress((H
 #include <sys/resource.h>
 #include <unistd.h>
 static void* Find(void* lib, const char* name) { return dlsym(lib, name); }
+static JavaVM* java;      // FMOD asks its Java part on the thread it is called from: a thread Java doesn't know gets error 28
 #endif
 namespace {
 typedef int (*Fn)(...);
@@ -121,9 +122,9 @@ std::string Repack(const char* in, const char* out, const char* scratch, int peo
     auto Work = [&](int who)
     {
 #ifndef _WIN32
-        setpriority(PRIO_PROCESS, gettid(), 5);
+        setpriority(PRIO_PROCESS, gettid(), 5); JNIEnv* env = nullptr; bool joined = java && java->GetEnv((void**)&env, JNI_VERSION_1_6) == JNI_EDETACHED && java->AttachCurrentThread(&env, nullptr) == JNI_OK;
 #endif
-        void* system = nullptr; int r; { std::lock_guard<std::mutex> g(file); if ((r = f.Create(&system, 0x00020222u)) || (r = f.Output(system, 2)) || (r = f.Init(system, 4, 0u, (void*)nullptr))) { if (bad.empty()) bad = "FMOD doesn't start: " + std::to_string(r); stop = true; } }
+        void* system = nullptr; int r; { std::lock_guard<std::mutex> g(file); const char* at = "create"; if (!(r = f.Create(&system, 0x00020222u))) { at = "output"; if (!(r = f.Output(system, 2))) { at = "init"; r = f.Init(system, 4, 0u, (void*)nullptr); } } if (r) { if (bad.empty()) bad = "FMOD doesn't start: " + std::to_string(r) + " at " + at + ", helper " + std::to_string(who); stop = true; } }
         std::string one = std::string(scratch) + "/music" + std::to_string(who) + ".fsb"; std::vector<uint8_t> raw, made; std::vector<int16_t> x, y;
         for (size_t k; !stop && (k = next++) < n;)
         {
@@ -137,6 +138,9 @@ std::string Repack(const char* in, const char* out, const char* scratch, int peo
             { std::lock_guard<std::mutex> g(file); if (fseeko(o, p + fresh.size() + s.to, SEEK_SET) || fwrite(made.data(), 1, made.size(), o) != made.size()) w = "no room"; } if (!w.empty()) Fail(name + w);
         }
         remove(one.c_str()); if (system) f.Release(system);
+#ifndef _WIN32
+        if (joined) java->DetachCurrentThread(); setpriority(PRIO_PROCESS, gettid(), 0);
+#endif
     };
     std::vector<std::thread> team; for (int t = 1; t < people; t++) team.emplace_back(Work, t); Work(0); for (auto& t : team) t.join();
 #ifndef _WIN32
@@ -152,7 +156,7 @@ int main(int c, char** a) { if (c < 6 || !Bind((void*)LoadLibraryA(a[1]))) { put
 #else
 extern "C" JNIEXPORT jstring JNICALL Java_com_enaport_launcher_Music_repack(JNIEnv* e, jclass, jstring in, jstring out, jstring scratch, jint people)
 {
-    std::string s[3]; int k = 0; for (jstring j : { in, out, scratch }) { const char* t = e->GetStringUTFChars(j, nullptr); s[k++] = t; e->ReleaseStringUTFChars(j, t); }
+    e->GetJavaVM(&java); std::string s[3]; int k = 0; for (jstring j : { in, out, scratch }) { const char* t = e->GetStringUTFChars(j, nullptr); s[k++] = t; e->ReleaseStringUTFChars(j, t); }
     std::string r = Bind(dlopen("libfmod.so", RTLD_NOW)) ? Repack(s[0].c_str(), s[1].c_str(), s[2].c_str(), people) : "no FMOD"; return e->NewStringUTF(r.c_str());
 }
 #endif
