@@ -15,7 +15,7 @@ Reviewed 2026-12-31 from the code and public reports, state of build 15; rows 1 
 | 8 | PowerVR: nothing tried. Unity has a report of an empty picture on the GE8320 with shadows and stacked cameras in URP | Helio G25, G35, P35 | guess | "Shadows: off" | wait for a tester |
 | 9 | Videos stay black on OpenGL on Dimensity 9000 and 9300 (a Unity report); flicker on Tensor under load (another) | those | guess | Vulkan is the default | tell testers to stay on Vulkan |
 | 10 | Android's makers stop long work in the background | Xiaomi, Huawei, Oppo, Vivo, Samsung | guess | foreground service, wake lock, set-up continues where it stopped | a hint: battery use "unrestricted" |
-| 11 | **Bending characters on the graphics chip** (option, off by default, Vulkan only) could crash or show broken characters | Mali `?` | guess: Unity had such reports, versions unknown | not run on any phone yet; switch it off again in the launcher | test on the S24, then on a Mali |
+| 11 | **Bending characters on the graphics chip** (option, off by default, Vulkan only) could crash or show broken characters | Mali `?` | guess: Unity had such reports, versions unknown | ran without fault on the Adreno 750, but slower; leave it off | take the option out |
 
 **Exynos with Samsung's own graphics chip (Xclipse: S22, S24, A55 and others):** no report against our Unity version was found, and nothing was tried. That is "unknown", not "fine". It is the first phone to look for. Exynos with Mali (as in some A14) is close to what was tried.
 
