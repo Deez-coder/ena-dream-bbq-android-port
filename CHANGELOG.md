@@ -1,5 +1,9 @@
 # What's new
 
+## 1.0.1
+
+- The game can be played either way round in landscape, and follows your phone's rotation lock
+
 ## 1.0.0
 
 The first public version. These are the bigger steps from the closed test:

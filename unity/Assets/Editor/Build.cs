@@ -61,7 +61,7 @@ namespace EnaPort
             PlayerSettings.gpuSkinning = false;      // the original has it on; on the phone it cost more than it saved (docs/STATUS.md, build 16)
             PlayerSettings.enableFrameTimingStats = true;      // the measuring runs ask for the graphics chip's own times
             PlayerSettings.stripEngineCode = false;      // the converted scenes use engine classes no script of ours names
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation; PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true; PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;      // either way round, as the phone's own rotation lock allows
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan, UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
