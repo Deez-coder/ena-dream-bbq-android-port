@@ -23,7 +23,7 @@ body:
     attributes:
       label: Version and build
       description: The launcher shows both under its title.
-      placeholder: 1.0.1 (build 24)
+      placeholder: 1.0.1 (build 25)
     validations:
       required: true
   - type: textarea

@@ -3,6 +3,7 @@
 ## 1.0.1
 
 - The game can be played either way round in landscape, and follows your phone's rotation lock
+- The crane game in Uncanny Streets works with touch: use the stick or swipe
 
 ## 1.0.0
 

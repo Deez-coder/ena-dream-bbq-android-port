@@ -52,6 +52,7 @@ namespace EnaPort
         public static Func<bool> Talking = () => false, Cutscene = () => false, Overlay = () => false, CanSkip = () => false, Skipping = () => false, Running = () => false, RunStays = () => false;      // RunStays: one press starts running, the next one stops it (the game's option, on by default)
         public static Func<bool> InBag = () => false, Trapped = () => false;      // Trapped: a full-screen video of the Supporter Edition, which the game leaves by key only; a tap just pauses it
         static bool s_Trapped;
+        public static Func<bool> Steered = () => false; static bool s_Steer;      // Steered: the crane game, the one window the game plays with the walking stick
         public static bool Hurry;      // the game wants its interact key pressed again and again
         public static bool Ready;
         public static string Mode => !s_Playing ? "menu" : s_Talk ? "talk" : "walk";
@@ -170,6 +171,7 @@ namespace EnaPort
             var t = s_Before; s_Before = s_Now; s_Now = t; s_Now.Clear(); s_Look = Vector2.zero; Fingers();
             bool window = s_Window = Overlay(); s_Talk = (Talking() || Cutscene()) && (window || s_Lock == CursorLockMode.Locked); s_Playing = s_Talk || s_Lock == CursorLockMode.Locked; var mode = s_Talk ? When.Talk : s_Playing ? When.Walk : window ? When.Menu : 0;
             s_Run = mode == When.Walk && Running(); if (mode != When.Walk) s_MayCall = false; else if (Time.frameCount % 10 == 0) s_MayCall = CanCall(); s_Calling &= s_MayCall; s_MaySkip = mode == When.Talk && (window ? Skipping() : CanSkip());
+            if (mode != When.Menu) s_Steer = false; else if (Time.frameCount % 10 == 0) s_Steer = Steered();
             if (mode != s_Mode) { s_Mode = mode; Diary.Mode(mode == 0 ? "choosing" : mode.ToString().ToLowerInvariant()); foreach (var f in s_Fingers) if (s_Owner.ContainsKey(f.Id)) s_Owner[f.Id] = OnNothing; }      // a finger from before must not press something new
             if (mode != 0) s_Trapped = false; else if (Time.frameCount % 10 == 0) s_Trapped = Trapped();
             Input.simulateMouseWithTouches = !s_Playing;      // else the stick would also be the left mouse button
@@ -179,6 +181,7 @@ namespace EnaPort
                 if (f.Down)
                 {
                     int who = OnNothing; float best = 1.15f; foreach (var k in s_All) if (Shown(k, mode)) { float d = (f.At - Centre(k)).magnitude / (k.MyR * Unit); if (d < best) { best = d; who = k.Action; } }      // moved buttons may overlap: the nearer one
+                    if (who == OnNothing && s_Steer && !s_Owner.ContainsValue(OnStick)) { who = OnStick; var rest = Centre(s_StickKey); s_StickAt = (f.At - rest).magnitude < StickR * 1.3f * Unit ? rest : f.At; }      // on the stick, or a swipe from anywhere
                     if (who == OnNothing && mode != When.Walk) who = OnTap;
                     if (who == OnNothing && mode == When.Walk) { if ((s_StickFixed ? (f.At - Centre(s_StickKey)).magnitude < StickR * 1.3f * Unit : (s_StickKey.MyAt.x < 0 ? Screen.width - f.At.x : f.At.x) < Screen.width * .42f) && !s_Owner.ContainsValue(OnStick)) { who = OnStick; s_StickAt = s_StickFixed ? (Vector2)Centre(s_StickKey) : f.At; } else who = OnLook; }
                     s_Owner[f.Id] = who; Diary.Press(who == OnLook ? "look" : who == OnStick ? "stick" : who == OnTap ? "tap" : who == OnNothing ? "nothing" : s_All.First(k => k.Action == who).Name, f.At);
@@ -190,8 +193,8 @@ namespace EnaPort
                 if (f.Up) { s_Owner.Remove(f.Id); if (!f.Down) continue; }      // a tap within one frame still counts
                 if (o == OnStick)
                 {
-                    stick = true; var d = (f.At - s_StickAt) / (StickR * Unit); s_Stick = Vector2.ClampMagnitude(d, 1); if (s_Stick.magnitude < .12f) s_Stick = Vector2.zero; 
-                    bool far = s_StickRuns && d.magnitude > 1.35f; s_Push = far && (s_Push || !s_Far) && !(s_Run && RunStays()); s_Far = far; if (s_Push) s_Now.Add(Sprint);      // pushed far out: run. Where a press starts and the next one stops it: one press on the way out, so the button can still stop it
+                    stick = true; var d = (f.At - s_StickAt) / (StickR * Unit); s_Stick = Vector2.ClampMagnitude(d, 1); if (s_Stick.magnitude < (s_Steer ? .5f : .12f)) s_Stick = Vector2.zero;      // the crane goes all the way at the slightest push, and a wrong way starts it over
+                    bool far = !s_Steer && s_StickRuns && d.magnitude > 1.35f; s_Push = far && (s_Push || !s_Far) && !(s_Run && RunStays()); s_Far = far; if (s_Push) s_Now.Add(Sprint);      // pushed far out: run. Where a press starts and the next one stops it: one press on the way out, so the button can still stop it
                 }
                 else if (o == OnTap) { s_Now.Add(Interact); if (mode == When.Talk && !window) s_Now.Add(Submit); if (mode == 0) s_Now.Add(Jump); }      // cutscenes and some windows wait for the interact key; "press any key" on the title takes jump, but not interact (submit would also press the chosen menu line)
                 else if (o == Skip) s_Now.Add(window ? Skip : Pause);      // the game skips in two steps: the pause key opens its skip window, then the skip key is held
@@ -233,7 +236,7 @@ namespace EnaPort
                 if (k.Own == null) { var want = down ? s_Down : s_Up; if (k.Img.sprite != want) k.Img.sprite = want; }
                 var c = k.Own == null ? Color.white : new Color(1, 1, 1, down ? 1 : .75f); if (k.Img.color != c) k.Img.color = c; var size = Vector3.one * (down ? .92f : Hurry && k.Action == Interact ? 1.15f + .1f * Mathf.Sin(Time.unscaledTime * 18) : 1); if (k.Img.transform.localScale != size) k.Img.transform.localScale = size;
             }
-            bool show = mode == When.Walk && !s_Controller; if (s_Ring.gameObject.activeSelf != show) { s_Ring.gameObject.SetActive(show); s_Knob.gameObject.SetActive(show); } if (!show) return;
+            bool show = (mode == When.Walk || s_Steer) && !s_Controller; if (s_Ring.gameObject.activeSelf != show) { s_Ring.gameObject.SetActive(show); s_Knob.gameObject.SetActive(show); } if (!show) return;
             Vector3 at = stick ? s_StickAt : Centre(s_StickKey), knob = at + (Vector3)((Wiggle ? new Vector2(Mathf.Sin(Time.unscaledTime * 7), Mathf.Cos(Time.unscaledTime * 5)) : s_Stick) * StickR * Unit); if (s_Ring.position != at) s_Ring.position = at; if (s_Knob.position != knob) s_Knob.position = knob;
         }
 
